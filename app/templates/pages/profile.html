@@ -1,0 +1,208 @@
+{% extends "layouts/app.html" %}
+{% import "components/macros.html" as ui %}
+{% block title %}Profile{% endblock %}
+
+{% block content %}
+{{ ui.page_header("Your profile", "These details personalise your recommendations and feed the Readiness Engine.", crumbs=[("Dashboard", url_for("dashboard.index"))]) }}
+
+<div class="grid gap-5 lg:grid-cols-3">
+  {# --------------------------------------------------- Profile form #}
+  <section class="card card-pad lg:col-span-2" aria-labelledby="details-title" data-enter>
+    <h2 id="details-title" class="h-section">Academic &amp; career details</h2>
+    <form id="profile-form" class="mt-5 grid gap-4 sm:grid-cols-2" data-validate data-ajax novalidate
+          data-url="{{ url_for('profile.update_profile') }}">
+      {{ ui.field("name", "Full name", value=nav_user.name, required=True, attrs='minlength="2" maxlength="80"', autocomplete="name") }}
+      <div class="field">
+        <label class="label" for="f-email">Email</label>
+        <input class="input" id="f-email" type="email" value="{{ nav_user.email }}" disabled>
+        <p class="field-hint">Your sign-in email cannot be changed.</p>
+      </div>
+      {{ ui.field("college", "College", value=nav_user.college, attrs='maxlength="120"', placeholder="Your college or university") }}
+      {{ ui.field("branch", "Branch", value=nav_user.branch, attrs='maxlength="80"', placeholder="e.g. Computer Science") }}
+      {{ ui.field("graduation_year", "Graduation year", type="number", value=nav_user.graduation_year, attrs='min="%d" max="%d" step="1"'|format(year_range[0], year_range[1])) }}
+      {{ ui.field("cgpa", "CGPA (out of 10)", type="number", value=nav_user.cgpa, attrs='min="0" max="10" step="0.01" data-label="CGPA"', hint="Counts for 10% of your readiness score.") }}
+      <div class="sm:col-span-2">{{ ui.field("target_role", "Target role", value=nav_user.target_role, attrs='maxlength="80"', placeholder="e.g. Software Development Engineer") }}</div>
+      <div class="field sm:col-span-2">
+        <label class="label" for="f-skills">Skills</label>
+        <input class="input" id="f-skills" name="skills" value="{{ nav_user.skills }}" placeholder="Python, SQL, React, Data Structures" maxlength="600" aria-describedby="e-skills">
+        <p class="field-error" id="e-skills" role="alert"></p>
+        <p class="field-hint">Separate skills with commas. They are used for job matching alongside your resume.</p>
+        <div id="skill-chips" class="mt-3 flex flex-wrap gap-1.5" aria-live="polite">
+          {% for skill in nav_user.skill_list %}<span class="chip">{{ skill }}</span>{% endfor %}
+        </div>
+      </div>
+      {{ ui.field("linkedin", "LinkedIn URL", type="url", value=nav_user.linkedin, attrs='maxlength="200" data-label="LinkedIn URL"', placeholder="https://linkedin.com/in/username") }}
+      {{ ui.field("github", "GitHub URL", type="url", value=nav_user.github, attrs='maxlength="200" data-label="GitHub URL"', placeholder="https://github.com/username") }}
+      <div class="field sm:col-span-2">
+        <label class="label" for="f-bio">Short bio</label>
+        <textarea class="textarea !min-h-[5rem]" id="f-bio" name="bio" maxlength="400" data-counter="#bio-count" placeholder="Two lines about what you are aiming for.">{{ nav_user.bio }}</textarea>
+        <p class="field-hint text-right tabular-nums" id="bio-count"></p>
+      </div>
+      <div class="flex justify-end sm:col-span-2">
+        <button type="submit" class="btn-primary">{{ ui.icon("check") }} Save changes</button>
+      </div>
+    </form>
+  </section>
+
+  {# ------------------------------------------------------- Sidebar #}
+  <div class="space-y-5">
+    <section class="card card-pad flex items-center gap-5" aria-label="Profile completion" data-enter>
+      <div id="completion-ring">{{ ui.ring(nav_user.profile_completion, size=92, stroke=8, suffix="%") }}</div>
+      <div>
+        <h2 class="text-sm font-semibold">Profile completion</h2>
+        <p class="mt-1 text-xs text-muted">Add your CGPA, skills, a link and at least one project to reach 100%.</p>
+      </div>
+    </section>
+
+    <section class="card card-pad" aria-labelledby="security-title" data-enter>
+      <h2 id="security-title" class="h-section">Security</h2>
+      <p class="mt-1 text-sm text-muted">Member since {{ nav_user.created_at.strftime("%d %b %Y") }}.</p>
+      <button type="button" class="btn-secondary mt-4 w-full" data-modal-open="#password-modal">Change password</button>
+    </section>
+
+    <section class="card card-pad border-danger/20" aria-labelledby="danger-title" data-enter>
+      <h2 id="danger-title" class="h-section">Delete account</h2>
+      <p class="mt-1 text-sm text-muted">Permanently removes your profile, resumes, attempts and chat history.</p>
+      <button type="button" class="btn-danger mt-4 w-full" data-modal-open="#delete-modal">Delete my account</button>
+    </section>
+  </div>
+</div>
+
+{# ---------------------------------------------------------- Projects #}
+<section class="card mt-5" aria-labelledby="projects-title" data-reveal>
+  <div class="card-pad flex items-center justify-between gap-3 pb-4">
+    <div>
+      <h2 id="projects-title" class="h-section">Projects</h2>
+      <p class="mt-1 text-sm text-muted">Three projects earn full marks for this component.</p>
+    </div>
+    <button type="button" class="btn-secondary" data-item-new="project">{{ ui.icon("plus") }} <span class="hidden sm:inline">Add project</span></button>
+  </div>
+  <div class="border-t border-line p-3 sm:p-4">
+    {% if projects %}
+    <ul class="grid gap-3 md:grid-cols-2">
+      {% for p in projects %}
+      <li class="panel flex flex-col p-4" data-row>
+        <div class="flex items-start justify-between gap-2">
+          <h3 class="min-w-0 break-words text-sm font-semibold">{{ p.title }}</h3>
+          <div class="-mr-2 -mt-1.5 flex shrink-0">
+            <button type="button" class="btn-icon" aria-label="Edit {{ p.title }}" title="Edit" data-item-edit="project" data-item='{{ p.to_dict()|tojson|forceescape }}'>{{ ui.icon("edit") }}</button>
+            {{ ui.delete_button(url_for("profile.delete_project", project_id=p.id), "Remove the project \"" ~ p.title ~ "\" from your profile?", "Delete " ~ p.title) }}
+          </div>
+        </div>
+        {% if p.description %}<p class="mt-1.5 whitespace-pre-line text-sm text-muted">{{ p.description }}</p>{% endif %}
+        {% if p.tech_stack %}
+        <div class="mt-3 flex flex-wrap gap-1.5">{% for tech in p.tech_stack.split(",") if tech.strip() %}<span class="chip">{{ tech.strip() }}</span>{% endfor %}</div>
+        {% endif %}
+        {% if p.link %}<a class="mt-3 inline-flex items-center gap-1 self-start text-xs font-semibold text-brand-300 hover:text-brand-400" href="{{ p.link }}" target="_blank" rel="noopener noreferrer">View project {{ ui.icon("arrow-right", "h-3 w-3") }}</a>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    {% call ui.empty("layers", "No projects yet", "Projects strengthen your resume, interviews and readiness score.") %}
+      <button type="button" class="btn-primary btn-sm" data-item-new="project">{{ ui.icon("plus", "h-3.5 w-3.5") }} Add your first project</button>
+    {% endcall %}
+    {% endif %}
+  </div>
+</section>
+
+{# ---------------------------------------------------- Certifications #}
+<section class="card mt-5" aria-labelledby="certs-title" data-reveal>
+  <div class="card-pad flex items-center justify-between gap-3 pb-4">
+    <div>
+      <h2 id="certs-title" class="h-section">Certifications</h2>
+      <p class="mt-1 text-sm text-muted">Two certifications earn full marks for this component.</p>
+    </div>
+    <button type="button" class="btn-secondary" data-item-new="certification">{{ ui.icon("plus") }} <span class="hidden sm:inline">Add certification</span></button>
+  </div>
+  <div class="border-t border-line p-3 sm:p-4">
+    {% if certifications %}
+    <ul class="divide-y divide-line">
+      {% for c in certifications %}
+      <li class="flex items-center gap-3 px-1 py-3" data-row>
+        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/5 text-brand-300">{{ ui.icon("award") }}</span>
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-sm font-medium">{{ c.name }}</p>
+          <p class="truncate text-xs text-subtle">{{ [c.issuer, c.year]|select|join(" · ") or "No issuer added" }}</p>
+        </div>
+        <button type="button" class="btn-icon" aria-label="Edit {{ c.name }}" title="Edit" data-item-edit="certification" data-item='{{ c.to_dict()|tojson|forceescape }}'>{{ ui.icon("edit") }}</button>
+        {{ ui.delete_button(url_for("profile.delete_certification", certification_id=c.id), "Remove the certification \"" ~ c.name ~ "\"?", "Delete " ~ c.name) }}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    {% call ui.empty("award", "No certifications yet", "Add courses or certifications relevant to your target role.") %}
+      <button type="button" class="btn-primary btn-sm" data-item-new="certification">{{ ui.icon("plus", "h-3.5 w-3.5") }} Add a certification</button>
+    {% endcall %}
+    {% endif %}
+  </div>
+</section>
+
+{# ------------------------------------------------------------ Modals #}
+<div id="project-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="project-modal-title">
+  <div class="modal" data-modal-panel>
+    <h2 id="project-modal-title" class="h-section" data-item-title>Add project</h2>
+    <form class="mt-5 space-y-4" data-validate data-ajax novalidate data-item-form="project"
+          data-create-url="{{ url_for('profile.create_project') }}" data-update-url="{{ url_for('profile.update_project', project_id=0) }}">
+      {{ ui.field("title", "Project title", required=True, attrs='minlength="2" maxlength="120"') }}
+      <div class="field">
+        <label class="label" for="f-description">Description</label>
+        <textarea class="textarea" id="f-description" name="description" maxlength="600" placeholder="What problem did it solve, what did you build, and what was the result?"></textarea>
+        <p class="field-error" role="alert"></p>
+      </div>
+      {{ ui.field("tech_stack", "Tech stack", attrs='maxlength="200"', placeholder="Flask, SQLite, Tailwind CSS", hint="Comma separated.") }}
+      {{ ui.field("link", "Project link", type="url", attrs='maxlength="200" data-label="Project link"', placeholder="https://github.com/username/project") }}
+      <div class="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+        <button type="button" class="btn-secondary" data-modal-close>Cancel</button>
+        <button type="submit" class="btn-primary">Save project</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="certification-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cert-modal-title">
+  <div class="modal" data-modal-panel>
+    <h2 id="cert-modal-title" class="h-section" data-item-title>Add certification</h2>
+    <form class="mt-5 space-y-4" data-validate data-ajax novalidate data-item-form="certification"
+          data-create-url="{{ url_for('profile.create_certification') }}" data-update-url="{{ url_for('profile.update_certification', certification_id=0) }}">
+      {{ ui.field("name", "Certification name", required=True, attrs='minlength="2" maxlength="120"', id="f-cert-name") }}
+      {{ ui.field("issuer", "Issued by", attrs='maxlength="120"', placeholder="e.g. NPTEL, Coursera, AWS") }}
+      {{ ui.field("year", "Year", type="number", attrs='min="2000" max="%d" step="1"'|format(year_range[1] - 6)) }}
+      <div class="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+        <button type="button" class="btn-secondary" data-modal-close>Cancel</button>
+        <button type="submit" class="btn-primary">Save certification</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="password-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="password-modal-title">
+  <div class="modal sm:max-w-md" data-modal-panel>
+    <h2 id="password-modal-title" class="h-section">Change password</h2>
+    <form id="password-form" class="mt-5 space-y-4" data-validate data-ajax novalidate data-url="{{ url_for('profile.change_password') }}">
+      {{ ui.field("current_password", "Current password", type="password", required=True, autocomplete="current-password") }}
+      {{ ui.field("new_password", "New password", type="password", required=True, autocomplete="new-password", attrs='minlength="8" maxlength="128" data-rule="password"', hint="At least 8 characters, with a letter and a number.") }}
+      {{ ui.field("confirm_password", "Confirm new password", type="password", required=True, autocomplete="new-password", attrs='data-match="new_password" data-label="Confirmation"') }}
+      <div class="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+        <button type="button" class="btn-secondary" data-modal-close>Cancel</button>
+        <button type="submit" class="btn-primary">Update password</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="delete-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+  <div class="modal sm:max-w-md" data-modal-panel>
+    <h2 id="delete-modal-title" class="h-section">Delete your account?</h2>
+    <p class="mt-2 text-sm text-muted">This permanently deletes your profile, uploaded resumes, test attempts, submissions, interviews and chat history. It cannot be undone.</p>
+    <form id="delete-account-form" class="mt-5 space-y-4" data-validate data-ajax novalidate data-url="{{ url_for('profile.delete_account') }}">
+      {{ ui.field("password", "Confirm with your password", type="password", required=True, autocomplete="current-password", attrs='data-label="Password"', id="f-delete-password") }}
+      <div class="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+        <button type="button" class="btn-secondary" data-modal-close>Cancel</button>
+        <button type="submit" class="btn-danger">Delete account permanently</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/pages/profile.js') }}"></script>{% endblock %}

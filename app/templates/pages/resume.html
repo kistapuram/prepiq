@@ -1,0 +1,135 @@
+{% extends "layouts/app.html" %}
+{% import "components/macros.html" as ui %}
+{% block title %}Resume Analysis{% endblock %}
+
+{% block content %}
+{% call ui.page_header("Resume Analysis", "Upload a PDF resume to get a score, detected skills, strengths, weaknesses and specific fixes.", crumbs=[("Dashboard", url_for("dashboard.index"))]) %}
+  {{ ui.engine_badge(ai_engine_label) }}
+{% endcall %}
+
+<div class="grid gap-5 lg:grid-cols-3">
+  {# ---------------------------------------------------------- Upload #}
+  <div class="space-y-5">
+    <section class="card card-pad" aria-labelledby="upload-title" data-enter>
+      <h2 id="upload-title" class="h-section">Upload resume</h2>
+      <form id="upload-form" class="mt-4" data-url="{{ url_for('resume.upload') }}" data-max-mb="{{ max_mb }}" novalidate>
+        <label id="dropzone" for="resume-file"
+               class="group flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-ink-900 px-4 py-10 text-center transition duration-200 ease-spring hover:border-brand-400/60 hover:bg-brand-500/5 focus-within:ring-2 focus-within:ring-brand-400">
+          <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/5 text-brand-300 transition-transform duration-300 ease-spring group-hover:-translate-y-1">{{ ui.icon("upload", "h-5 w-5") }}</span>
+          <span class="mt-4 text-sm font-semibold" id="dropzone-title">Drop your PDF here or browse</span>
+          <span class="mt-1 text-xs text-subtle" id="dropzone-hint">Text-based PDF, up to {{ max_mb }} MB</span>
+          <input class="sr-only" id="resume-file" name="resume" type="file" accept="application/pdf,.pdf">
+        </label>
+        <p class="mt-2 hidden text-xs text-danger" id="upload-error" role="alert"></p>
+        <button type="submit" class="btn-primary mt-4 w-full" id="upload-button" disabled>{{ ui.icon("sparkles") }} Analyse resume</button>
+      </form>
+      <div id="upload-progress" class="mt-4 hidden" aria-live="polite">
+        <div class="flex items-center gap-3 text-sm text-muted"><span class="typing flex gap-1"><span></span><span></span><span></span></span><span id="upload-status">Uploading…</span></div>
+        <div class="skeleton mt-3 h-2"></div>
+      </div>
+    </section>
+
+    {# --------------------------------------------------------- History #}
+    <section class="card card-pad" aria-labelledby="history-title" data-enter>
+      <h2 id="history-title" class="h-section">Previous uploads</h2>
+      {% if history %}
+      <ul class="mt-3 space-y-1">
+        {% for item in history %}
+        <li class="flex items-center gap-1 rounded-xl {{ 'bg-brand-500/10' if resume and item.id == resume.id }}" data-row>
+          <a href="{{ url_for('resume.index', id=item.id) }}" class="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2.5 py-2 transition hover:bg-white/[0.04]"
+             {% if resume and item.id == resume.id %}aria-current="true"{% endif %}>
+            {{ ui.score_badge(item.score) }}
+            <span class="min-w-0">
+              <span class="block truncate text-sm font-medium">{{ item.filename }}</span>
+              <span class="block text-xs text-subtle">{{ item.created_at|time_ago }}</span>
+            </span>
+          </a>
+          {{ ui.delete_button(url_for("resume.delete", resume_id=item.id), "Delete \"" ~ item.filename ~ "\" and its analysis? Job matches made with it are kept.", "Delete " ~ item.filename, redirect=url_for("resume.index")) }}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="mt-3 text-sm text-muted">Analysed resumes are listed here so you can compare versions.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  {# -------------------------------------------------------- Analysis #}
+  <div class="space-y-5 lg:col-span-2">
+    {% if resume %}
+    <section class="card card-pad relative overflow-hidden" aria-labelledby="score-title" data-enter>
+      <div class="glow-orb -right-24 -top-24 h-64 w-64 bg-brand-500/15" aria-hidden="true"></div>
+      <div class="relative flex flex-col gap-6 sm:flex-row sm:items-center">
+        <div class="flex justify-center sm:block">{{ ui.ring(resume.score, size=148, stroke=12, caption="Resume score") }}</div>
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 id="score-title" class="h-section min-w-0 truncate">{{ resume.filename }}</h2>
+            {{ ui.engine_badge(resume.engine) }}
+          </div>
+          <p class="mt-1 text-xs text-subtle">Analysed {{ resume.created_at.strftime("%d %b %Y, %H:%M") }} UTC</p>
+          <ul class="mt-4 grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
+            {% for item in resume.breakdown %}
+            <li>
+              <div class="mb-1 flex justify-between text-xs"><span class="text-muted">{{ item.label }}</span><span class="tabular-nums font-semibold">{{ item.score }}<span class="text-subtle"> / {{ item.max }}</span></span></div>
+              {{ ui.meter(item.score, max=item.max) }}
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+      <div class="relative mt-6 flex flex-wrap gap-2 border-t border-line pt-5">
+        <a class="btn-primary btn-sm" href="{{ url_for('jobmatch.index') }}">{{ ui.icon("target", "h-3.5 w-3.5") }} Match to a job</a>
+        <a class="btn-secondary btn-sm" href="{{ url_for('resume.download_report', resume_id=resume.id) }}" download>{{ ui.icon("download", "h-3.5 w-3.5") }} Download report</a>
+        <a class="btn-ghost btn-sm" href="{{ url_for('resume.download_file', resume_id=resume.id) }}" download>{{ ui.icon("file", "h-3.5 w-3.5") }} Original PDF</a>
+      </div>
+    </section>
+
+    <section class="card card-pad" aria-labelledby="skills-title" data-reveal>
+      <h2 id="skills-title" class="h-section">Skills detected <span class="ml-1 text-sm font-normal text-subtle">{{ resume.skills|length }}</span></h2>
+      {% if resume.skills %}
+      <div class="mt-3 flex flex-wrap gap-1.5">{% for skill in resume.skills %}<span class="chip">{{ skill }}</span>{% endfor %}</div>
+      {% else %}
+      <p class="mt-2 text-sm text-muted">No recognisable technical skills were found. List them by name in a Skills section.</p>
+      {% endif %}
+    </section>
+
+    <div class="grid gap-5 md:grid-cols-2">
+      <section class="card card-pad" aria-labelledby="strengths-title" data-reveal>
+        <h2 id="strengths-title" class="h-section flex items-center gap-2"><span class="text-success">{{ ui.icon("check") }}</span> Strengths</h2>
+        <ul class="mt-3 space-y-2.5 text-sm text-muted">
+          {% for item in resume.strengths %}<li class="flex gap-2.5"><span class="dot mt-2 shrink-0 text-success"></span><span>{{ item }}</span></li>
+          {% else %}<li>No clear strengths were identified yet.</li>{% endfor %}
+        </ul>
+      </section>
+      <section class="card card-pad" aria-labelledby="weaknesses-title" data-reveal>
+        <h2 id="weaknesses-title" class="h-section flex items-center gap-2"><span class="text-danger">{{ ui.icon("alert") }}</span> Weaknesses</h2>
+        <ul class="mt-3 space-y-2.5 text-sm text-muted">
+          {% for item in resume.weaknesses %}<li class="flex gap-2.5"><span class="dot mt-2 shrink-0 text-danger"></span><span>{{ item }}</span></li>
+          {% else %}<li>No significant weaknesses were found.</li>{% endfor %}
+        </ul>
+      </section>
+    </div>
+
+    <section class="card card-pad" aria-labelledby="suggestions-title" data-reveal>
+      <h2 id="suggestions-title" class="h-section flex items-center gap-2"><span class="text-brand-300">{{ ui.icon("sparkles") }}</span> Suggestions</h2>
+      <ol class="mt-4 space-y-2.5">
+        {% for item in resume.suggestions %}
+        <li class="flex gap-3 rounded-xl border border-line bg-ink-900 p-3.5 text-sm">
+          <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-brand-500/15 font-display text-xs font-bold text-brand-300">{{ loop.index }}</span>
+          <span class="text-muted">{{ item }}</span>
+        </li>
+        {% else %}
+        <li class="text-sm text-muted">No further suggestions. Your resume covers the essentials.</li>
+        {% endfor %}
+      </ol>
+    </section>
+    {% else %}
+    <div data-enter>
+      {% call ui.empty("file", "No resume analysed yet", "Upload your resume as a PDF. You will get a 0–100 score, the skills we detect, and a prioritised list of improvements.") %}{% endcall %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/pages/resume.js') }}"></script>{% endblock %}

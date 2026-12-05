@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+{% block title %}{{ category_name }}{% endblock %}
+
+{# Focus mode: no sidebar while an interview is running. Progress is saved after every answer. #}
+{% block layout %}
+<div id="interview" data-session="{{ interview.id }}">
+
+  <header class="sticky top-0 z-40 border-b border-line bg-ink-950/85 backdrop-blur-xl">
+    <div class="mx-auto flex h-16 max-w-3xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div class="min-w-0">
+        <p class="eyebrow">Mock interview</p>
+        <p class="truncate text-sm font-semibold">{{ category_name }}{% if interview.role %} <span class="font-normal text-muted">&middot; {{ interview.role }}</span>{% endif %}</p>
+      </div>
+      <a class="btn-secondary btn-sm" href="{{ url_for('interview.index') }}">Save &amp; exit</a>
+    </div>
+    <div class="h-0.5 bg-white/5"><div id="progress" class="h-full origin-left scale-x-0 bg-gradient-to-r from-brand-500 to-aqua transition-transform duration-500 ease-spring"></div></div>
+  </header>
+
+  <main id="main" class="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
+    <section class="card card-pad" id="question-card" aria-labelledby="question-text" data-enter>
+      <div class="flex items-center justify-between gap-3">
+        <p class="eyebrow" id="question-position"></p>
+        <div class="flex flex-wrap justify-end gap-1.5">
+          <span class="badge-brand" id="question-category"></span>
+          <span class="badge" id="question-topic"></span>
+        </div>
+      </div>
+      <h1 id="question-text" class="mt-4 text-lg font-semibold leading-relaxed sm:text-xl"></h1>
+
+      <div class="mt-4 flex flex-wrap items-center gap-2">
+        <button type="button" class="btn-secondary btn-sm" id="speak-question" hidden>{{ ui.icon("volume", "h-3.5 w-3.5") }} Read question aloud</button>
+        <button type="button" class="btn-secondary btn-sm" id="dictate" aria-pressed="false" hidden>{{ ui.icon("mic", "h-3.5 w-3.5") }} <span id="dictate-label">Dictate answer</span></button>
+      </div>
+      <p class="mt-2 text-xs text-subtle" id="delivery" aria-live="polite" hidden></p>
+      <p class="mt-2 text-2xs text-subtle">Dictation uses your browser's speech service, which may process audio online. Typing always works.</p>
+
+      <form id="answer-form" class="mt-6" data-validate data-ajax novalidate>
+        <div class="field">
+          <label class="label" for="answer">Your answer</label>
+          <textarea class="textarea !min-h-[13rem]" id="answer" name="answer" required minlength="{{ state.minChars }}" maxlength="{{ state.maxChars }}"
+                    data-counter="#answer-count" data-label="Your answer" placeholder="Type your answer as you would say it. Give context, what you did, and the result." data-lenis-prevent></textarea>
+          <p class="field-error" role="alert"></p>
+          <div class="mt-1.5 flex items-center justify-between text-xs text-subtle">
+            <p><span id="word-count" class="font-semibold tabular-nums text-muted">0</span> words &middot; aim for 60&ndash;150</p>
+            <p class="tabular-nums" id="answer-count"></p>
+          </div>
+        </div>
+        <div class="mt-4 flex items-center justify-between gap-3">
+          <p class="hidden text-2xs text-subtle sm:block"><kbd class="rounded border border-line px-1">Ctrl</kbd> + <kbd class="rounded border border-line px-1">Enter</kbd> submits. Your draft is kept in this browser.</p>
+          <button type="submit" class="btn-primary ml-auto" id="submit-answer">{{ ui.icon("send") }} Submit answer</button>
+        </div>
+      </form>
+    </section>
+
+    {# Filled in by static/js/pages/interview.js after each answer is evaluated. #}
+    <section class="card card-pad mt-5" id="evaluation" aria-labelledby="evaluation-title" aria-live="polite" hidden>
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="evaluation-title" class="h-section">Feedback</h2>
+        <div class="flex flex-wrap items-center justify-end gap-1.5">
+          <span class="badge" id="evaluation-engine"></span>
+          <span id="evaluation-score"></span>
+        </div>
+      </div>
+      <dl class="mt-5 grid gap-4 sm:grid-cols-3" id="evaluation-dimensions"></dl>
+      <p class="mt-5 text-sm leading-relaxed text-muted" id="evaluation-feedback"></p>
+      <div class="mt-4" id="evaluation-tips-wrap">
+        <p class="eyebrow mb-2">How to improve</p>
+        <ul class="space-y-2" id="evaluation-tips"></ul>
+      </div>
+      <div class="mt-6 flex justify-end">
+        <button type="button" class="btn-primary" id="next-question"><span id="next-label">Next question</span> {{ ui.icon("arrow-right", "h-4 w-4 icon-shift") }}</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script id="interview-state" type="application/json">{{ state|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/pages/interview.js') }}"></script>
+<script type="module" src="{{ url_for('static', filename='js/pages/voice.js') }}"></script>{% endblock %}

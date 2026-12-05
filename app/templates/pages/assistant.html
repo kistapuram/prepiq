@@ -1,0 +1,79 @@
+{% extends "layouts/app.html" %}
+{% import "components/macros.html" as ui %}
+{% block title %}AI Assistant{% endblock %}
+
+{% block content %}
+{% call ui.page_header("AI Placement Assistant", "Ask anything about your preparation. Answers use your real scores, profile and resume.", crumbs=[("Dashboard", url_for("dashboard.index"))]) %}
+  {{ ui.engine_badge(ai_engine_label) }}
+  <button type="button" class="btn-secondary btn-sm {{ '' if messages else 'hidden' }}" id="clear-chat" data-url="{{ url_for('assistant.clear_history') }}">{{ ui.icon("trash", "h-3.5 w-3.5") }} Clear chat</button>
+{% endcall %}
+
+<div class="grid gap-5 lg:grid-cols-3">
+  {# ------------------------------------------------------------ Chat #}
+  <section class="card flex h-[calc(100dvh-15rem)] min-h-[28rem] flex-col overflow-hidden lg:col-span-2" aria-label="Conversation" data-enter>
+    <div id="chat-log" class="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6" role="log" aria-live="polite" aria-label="Messages" tabindex="0" data-lenis-prevent>
+      <div id="chat-empty" class="flex h-full flex-col items-center justify-center text-center {{ 'hidden' if messages }}">
+        <div class="empty-icon !text-brand-300">{{ ui.icon("sparkles", "h-5 w-5") }}</div>
+        <h2 class="text-sm font-semibold text-fg">Hi {{ nav_user.first_name }}, how can I help?</h2>
+        <p class="mt-1 max-w-sm text-sm text-muted">I can explain your readiness score, build a study plan, or advise on your resume, coding, aptitude and interviews.</p>
+      </div>
+    </div>
+
+    <div class="border-t border-line p-3 sm:p-4">
+      <div class="mb-3 flex gap-2 overflow-x-auto pb-1" id="prompts" aria-label="Suggested questions">
+        {% for prompt in prompts %}
+        <button type="button" class="chip shrink-0 transition duration-150 hover:border-white/20 hover:bg-ink-700" data-prompt="{{ prompt }}">{{ prompt }}</button>
+        {% endfor %}
+      </div>
+      <form id="chat-form" class="flex items-end gap-2" data-ajax novalidate data-url="{{ url_for('assistant.message') }}">
+        <label for="chat-input" class="sr-only">Message</label>
+        <textarea class="textarea !min-h-[2.75rem] max-h-40 flex-1 !resize-none" id="chat-input" name="message" rows="1" maxlength="{{ max_chars }}"
+                  placeholder="Ask about your score, a study plan, your resume…" autocomplete="off" data-lenis-prevent></textarea>
+        <button type="submit" class="btn-primary h-11 w-11 shrink-0 !p-0" id="chat-send" aria-label="Send message" disabled>{{ ui.icon("send") }}</button>
+      </form>
+      <p class="mt-2 hidden text-2xs text-subtle sm:block"><kbd class="rounded border border-line px-1">Enter</kbd> sends, <kbd class="rounded border border-line px-1">Shift</kbd> + <kbd class="rounded border border-line px-1">Enter</kbd> adds a new line.</p>
+    </div>
+  </section>
+
+  {# --------------------------------------------------------- Context #}
+  <aside class="space-y-5" aria-label="Your current standing">
+    <section class="card card-pad flex items-center gap-5" data-enter>
+      {{ ui.ring(readiness.score if readiness.assessed_count else none, size=96, stroke=9) }}
+      <div class="min-w-0">
+        <p class="eyebrow">Readiness score</p>
+        <p class="mt-1 text-sm font-semibold">{{ readiness.level }}</p>
+        <a class="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-brand-300 transition hover:text-brand-400" href="{{ url_for('readiness.index') }}">See the breakdown {{ ui.icon("arrow-right", "h-3 w-3") }}</a>
+      </div>
+    </section>
+
+    <section class="card card-pad" aria-labelledby="focus-title" data-enter>
+      <h2 id="focus-title" class="h-section">What the assistant sees as your priorities</h2>
+      {% if readiness.focus %}
+      <ul class="mt-3 space-y-1">
+        {% for c in readiness.focus %}
+        <li>
+          <a href="{{ url_for(c.endpoint) }}" class="flex items-center justify-between gap-3 rounded-xl px-2.5 py-2 transition hover:bg-white/[0.04]">
+            <span class="min-w-0">
+              <span class="block truncate text-sm font-medium">{{ c.label }}</span>
+              <span class="block truncate text-xs text-subtle">{{ c.action }}</span>
+            </span>
+            <span class="shrink-0 text-sm font-semibold tabular-nums text-success">+{{ c.max_gain|round(1) }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="mt-2 text-sm text-muted">Every component is at full score.</p>
+      {% endif %}
+    </section>
+
+    {% if not llm_enabled %}
+    <div class="alert-info" data-enter>{{ ui.icon("info", "mt-0.5 h-4 w-4") }}<span>Replies come from the built-in advisor, which reads your live scores. Add a <code class="font-mono text-xs">GEMINI_API_KEY</code> for free-form conversation.</span></div>
+    {% endif %}
+  </aside>
+</div>
+
+<script id="chat-data" type="application/json">{{ messages|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/pages/assistant.js') }}"></script>{% endblock %}

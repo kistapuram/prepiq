@@ -1,0 +1,162 @@
+{% extends "layouts/public.html" %}
+{% import "components/macros.html" as ui %}
+{% block title %}AI-powered placement preparation{% endblock %}
+
+{% set FEATURES = [
+  ("brain", "Aptitude Practice", "Timed quantitative, logical and verbal tests, graded on the server with an explanation for every question."),
+  ("code", "Coding Practice", "Solve problems in a real editor. Your code runs against sample and hidden test cases."),
+  ("file", "Resume Analysis", "Upload a PDF and get a 0-100 score with detected skills, strengths, weaknesses and fixes."),
+  ("target", "Resume-to-Job Matching", "Paste any job description to see your match percentage, missing skills and how to close the gap."),
+  ("mic", "AI Mock Interview", "Type your answers and get scored on clarity, relevance and specificity, with improvement tips."),
+  ("sparkles", "AI Placement Assistant", "An advisor that answers from your actual scores and profile, not generic advice."),
+  ("edit-doc", "Career Studio", "Draft cover letters, rewrite weak resume bullets and build a study roadmap from your own gaps."),
+  ("briefcase", "Application Tracker", "A drag-and-drop board for every drive and job, with deadlines and progress rate."),
+  ("award", "Streaks, Badges & Public Profile", "Earn XP from real practice, join the leaderboard and share a profile link with recruiters."),
+] %}
+
+{% set WEIGHT_LABELS = {"aptitude": "Aptitude", "coding": "Coding", "resume": "Resume", "interview": "Mock interview", "job_match": "Job match", "cgpa": "CGPA", "projects": "Projects", "certifications": "Certifications"} %}
+
+{% block content %}
+{# ---------------------------------------------------------------- Hero #}
+<section class="relative isolate overflow-hidden pt-32 sm:pt-40">
+  <canvas id="hero-canvas" class="absolute inset-0 -z-10 h-full w-full" aria-hidden="true"></canvas>
+  <div class="grid-bg absolute inset-0 -z-20" aria-hidden="true"></div>
+  <div class="glow-orb -top-32 left-1/2 -z-10 h-[32rem] w-[32rem] -translate-x-1/2 bg-brand-500/20" aria-hidden="true"></div>
+  <div class="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t from-ink-950 to-transparent" aria-hidden="true"></div>
+
+  <div class="mx-auto max-w-6xl px-4 pb-20 text-center sm:px-6 sm:pb-28">
+    <p class="badge-brand mx-auto" data-enter><span class="dot animate-pulse-dot"></span> Placement preparation + readiness prediction</p>
+    <h1 class="h-display mx-auto mt-6 max-w-4xl" data-enter>
+      Know exactly how <span class="text-gradient whitespace-nowrap">placement-ready</span> you are.
+    </h1>
+    <p class="lead mx-auto mt-6 max-w-2xl" data-enter>
+      PrepIQ brings aptitude, coding, resume analysis, job matching and mock interviews into one platform,
+      then consolidates everything into a single 0&ndash;100 Placement Readiness Score.
+    </p>
+    <div class="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row" data-enter>
+      <span class="inline-block" data-magnetic><a class="btn-primary btn-lg" href="{{ url_for('auth.register') }}">Start preparing free {{ ui.icon("arrow-right", "h-4 w-4 icon-shift") }}</a></span>
+      {% if demo_enabled %}
+      <form method="post" action="{{ url_for('demo.start') }}" data-no-transition>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn-secondary btn-lg">{{ ui.icon("play") }} Try the live demo</button>
+      </form>
+      {% endif %}
+      <a class="btn-ghost btn-lg" href="#readiness">See how the score works</a>
+    </div>
+
+    {# Question-bank facts, read from the database #}
+    <dl class="mx-auto mt-16 grid max-w-3xl grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4" data-enter>
+      {% for value, label in [(stats.aptitude, "Aptitude questions"), (stats.coding, "Coding problems"), (stats.interview, "Interview questions"), (stats.factors, "Readiness factors")] %}
+      <div>
+        <dd class="font-display text-3xl font-extrabold tabular-nums sm:text-4xl" data-count="{{ value }}">{{ value }}</dd>
+        <dt class="mt-1 text-xs text-muted">{{ label }}</dt>
+      </div>
+      {% endfor %}
+    </dl>
+  </div>
+</section>
+
+{# ------------------------------------------------------------ Features #}
+<section id="features" class="mx-auto max-w-6xl scroll-mt-24 px-4 py-20 sm:px-6 sm:py-28">
+  <div class="max-w-2xl" data-reveal>
+    <p class="eyebrow text-brand-300">Everything in one place</p>
+    <h2 class="mt-3 font-display text-3xl font-bold sm:text-4xl">Stop juggling five different tools.</h2>
+    <p class="lead mt-4">Every module feeds the same profile, so your preparation is measured as a whole instead of in fragments.</p>
+  </div>
+
+  <div class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    {% for icon_name, title, text in FEATURES %}
+    <div data-reveal>
+      <article class="card card-pad card-hover spotlight h-full">
+        <span class="flex h-10 w-10 items-center justify-center rounded-xl border border-brand-500/30 bg-brand-500/10 text-brand-300">{{ ui.icon(icon_name, "h-5 w-5") }}</span>
+        <h3 class="mt-5 text-base font-semibold">{{ title }}</h3>
+        <p class="mt-2 text-sm text-muted">{{ text }}</p>
+      </article>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+{# ---------------------------------------------------- Readiness engine #}
+<section id="readiness" class="relative scroll-mt-24 border-y border-line bg-ink-900/60">
+  <div class="mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 sm:px-6 sm:py-28 lg:grid-cols-2">
+    <div data-reveal>
+      <p class="eyebrow text-brand-300">The Readiness Engine</p>
+      <h2 class="mt-3 font-display text-3xl font-bold sm:text-4xl">Eight signals. One honest score.</h2>
+      <p class="lead mt-4">
+        Each module is normalised to 0&ndash;100 and combined using fixed weights. Modules you have not attempted count as zero,
+        so the score reflects what you have demonstrated.
+      </p>
+      <ul class="mt-8 space-y-3 text-sm text-muted">
+        {% for point in ["Transparent formula with every weight shown", "Updates the moment you finish a test, solve a problem or upload a resume", "Tells you which module will raise your score the most"] %}
+        <li class="flex items-start gap-3"><span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-success/15 text-success">{{ ui.icon("check", "h-3 w-3") }}</span>{{ point }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div data-reveal>
+      <div class="card card-pad" data-tilt="4">
+        <div class="flex items-center justify-between">
+          <p class="eyebrow">Score weights</p>
+          <span class="badge">Total 100%</span>
+        </div>
+        <ul class="mt-5 space-y-4">
+          {% for key, weight in weights.items() %}
+          <li>
+            <div class="mb-1.5 flex items-center justify-between text-sm">
+              <span class="font-medium">{{ WEIGHT_LABELS.get(key, key) }}</span>
+              <span class="tabular-nums text-muted">{{ weight }}%</span>
+            </div>
+            {{ ui.meter(weight, max=weights.values()|max, tone="brand") }}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# -------------------------------------------------------- How it works #}
+<section id="how" class="mx-auto max-w-6xl scroll-mt-24 px-4 py-20 sm:px-6 sm:py-28">
+  <div class="mx-auto max-w-2xl text-center" data-reveal>
+    <p class="eyebrow text-brand-300">How it works</p>
+    <h2 class="mt-3 font-display text-3xl font-bold sm:text-4xl">From sign-up to a study plan in four steps.</h2>
+  </div>
+
+  <ol class="relative mx-auto mt-14 max-w-3xl" id="timeline">
+    <span class="absolute left-[1.1875rem] top-2 h-[calc(100%-1rem)] w-px bg-line" aria-hidden="true"></span>
+    <span class="absolute left-[1.1875rem] top-2 h-[calc(100%-1rem)] w-px origin-top scale-y-0 bg-gradient-to-b from-brand-400 to-aqua" id="timeline-progress" aria-hidden="true"></span>
+    {% for title, text in [
+      ("Build your profile", "Add your CGPA, skills, projects and certifications. They count towards your score from day one."),
+      ("Practise and get assessed", "Take aptitude tests, solve coding problems and complete typed mock interviews."),
+      ("Analyse your resume", "Upload your resume, then match it against real job descriptions to find skill gaps."),
+      ("Follow your score", "Watch your readiness trend and ask the assistant what to work on next."),
+    ] %}
+    <li class="relative flex gap-5 pb-10 last:pb-0" data-reveal>
+      <span class="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-ink-850 font-display text-sm font-bold text-brand-300">{{ loop.index }}</span>
+      <div class="pt-1.5">
+        <h3 class="text-base font-semibold">{{ title }}</h3>
+        <p class="mt-1 text-sm text-muted">{{ text }}</p>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+{# ----------------------------------------------------------------- CTA #}
+<section class="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
+  <div class="card relative overflow-hidden px-6 py-14 text-center sm:px-12 sm:py-20" data-reveal>
+    <div class="glow-orb left-1/2 top-0 h-72 w-[36rem] -translate-x-1/2 -translate-y-1/2 bg-brand-500/30" aria-hidden="true"></div>
+    <h2 class="relative mx-auto max-w-2xl font-display text-3xl font-bold sm:text-4xl">Find out where you stand today.</h2>
+    <p class="lead relative mx-auto mt-4 max-w-xl">Create an account, complete one module and your first readiness score is ready.</p>
+    <div class="relative mt-8"><span class="inline-block" data-magnetic><a class="btn-primary btn-lg" href="{{ url_for('auth.register') }}">Create your account {{ ui.icon("arrow-right", "h-4 w-4 icon-shift") }}</a></span></div>
+  </div>
+</section>
+{% endblock %}
+
+{% block vendor %}
+<script src="{{ url_for('static', filename='vendor/three.min.js') }}" defer></script>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{{ url_for('static', filename='js/pages/landing.js') }}"></script>
+{% endblock %}

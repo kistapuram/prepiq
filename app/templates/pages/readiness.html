@@ -1,0 +1,106 @@
+{% extends "layouts/app.html" %}
+{% import "components/macros.html" as ui %}
+{% block title %}Readiness Score{% endblock %}
+
+{% block content %}
+{% call ui.page_header("Placement Readiness Score", "One 0–100 score that consolidates every module, with the full calculation shown.", crumbs=[("Dashboard", url_for("dashboard.index"))]) %}
+  <button type="button" class="btn-secondary" data-refresh-readiness="{{ url_for('readiness.refresh') }}">{{ ui.icon("refresh") }} Recalculate</button>
+  <a class="btn-primary" href="{{ url_for('readiness.report') }}" download>{{ ui.icon("download") }} Download report</a>
+{% endcall %}
+
+<div class="grid gap-5 lg:grid-cols-3">
+  <section class="card card-pad relative flex flex-col items-center overflow-hidden text-center" aria-label="Overall score" data-enter>
+    <div class="glow-orb -top-20 left-1/2 h-64 w-64 -translate-x-1/2 bg-brand-500/15" aria-hidden="true"></div>
+    <div class="relative">{{ ui.ring(readiness.score if readiness.assessed_count else none, size=200, stroke=14, caption="out of 100") }}</div>
+    <span class="badge-brand relative mt-5">{{ readiness.level }}</span>
+    <p class="relative mt-3 text-sm text-muted">{{ readiness.description }}</p>
+    <p class="caption relative mt-4">{{ readiness.assessed_count }} of {{ readiness.components|length }} components assessed</p>
+  </section>
+
+  <section class="card card-pad lg:col-span-2" aria-labelledby="trend-title" data-enter>
+    <p class="eyebrow">Progress</p>
+    <h2 id="trend-title" class="h-section mb-4 mt-1">Readiness over time</h2>
+    {% include "components/trend.html" %}
+  </section>
+</div>
+
+{# ------------------------------------------------------- Breakdown #}
+<section class="card mt-5" aria-labelledby="breakdown-title" data-reveal>
+  <div class="card-pad pb-4">
+    <p class="eyebrow">Calculation</p>
+    <h2 id="breakdown-title" class="h-section mt-1">How your score is built</h2>
+    <p class="mt-1 text-sm text-muted">Points = component score &times; weight. Components you have not attempted contribute zero.</p>
+  </div>
+  <div class="overflow-x-auto border-t border-line">
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col">Component</th>
+          <th scope="col" class="w-[32%]">Score</th>
+          <th scope="col" class="text-right">Weight</th>
+          <th scope="col" class="text-right">Points</th>
+          <th scope="col"><span class="sr-only">Action</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in readiness.components %}
+        <tr>
+          <td>
+            <p class="font-medium">{{ c.label }}</p>
+            <p class="text-xs text-subtle">{{ c.basis }}</p>
+          </td>
+          <td>
+            <div class="flex items-center gap-3">
+              <div class="flex-1">{{ ui.meter(c.score, tone=(c.score|tone if c.assessed else "muted")) }}</div>
+              <span class="w-9 text-right text-sm font-semibold tabular-nums {{ '' if c.assessed else 'text-subtle' }}">{{ c.score|round|int if c.assessed else "–" }}</span>
+            </div>
+          </td>
+          <td class="text-right tabular-nums text-muted">{{ c.weight }}%</td>
+          <td class="text-right font-semibold tabular-nums">{{ "%.1f"|format(c.contribution) }}</td>
+          <td class="text-right">
+            {% if c.max_gain > 0 %}
+            <a class="btn-ghost btn-sm" href="{{ url_for(c.endpoint) }}">{{ c.action }} {{ ui.icon("chevron-right", "h-3.5 w-3.5 icon-shift") }}</a>
+            {% else %}
+            <span class="badge-success">{{ ui.icon("check", "h-3 w-3") }} Maxed</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td class="font-semibold" colspan="2">Placement Readiness Score</td>
+          <td class="text-right tabular-nums text-muted">100%</td>
+          <td class="text-right font-display text-lg font-extrabold tabular-nums text-brand-300">{{ "%.1f"|format(readiness.score) }}</td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</section>
+
+{# ------------------------------------------------------ Focus areas #}
+{% if readiness.focus %}
+<section class="mt-5" aria-labelledby="focus-title">
+  <h2 id="focus-title" class="h-section mb-3" data-reveal>Where to gain the most</h2>
+  <div class="grid gap-4 md:grid-cols-3">
+    {% for c in readiness.focus %}
+    <div data-reveal>
+      <a href="{{ url_for(c.endpoint) }}" class="card card-pad card-hover spotlight block h-full">
+        <div class="flex items-center justify-between">
+          <span class="badge-brand">Priority {{ loop.index }}</span>
+          <span class="font-display text-xl font-extrabold tabular-nums text-success">+{{ c.max_gain|round(1) }}</span>
+        </div>
+        <h3 class="mt-4 text-base font-semibold">{{ c.label }}</h3>
+        <p class="mt-1 text-sm text-muted">{{ c.basis }}.</p>
+        <p class="mt-4 flex items-center gap-1.5 text-sm font-semibold text-brand-300">{{ c.action }} {{ ui.icon("arrow-right", "h-4 w-4") }}</p>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block vendor %}<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}" defer></script>{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/pages/dashboard.js') }}"></script>{% endblock %}

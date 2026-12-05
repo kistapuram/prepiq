@@ -1,0 +1,24 @@
+# Render blueprint: New + > Blueprint > select this repository.
+services:
+  - type: web
+    name: prepiq
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL        # connection string from neon.tech
+        sync: false
+      - key: GEMINI_API_KEY      # from aistudio.google.com/apikey
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-flash-lite-latest
+      - key: CODE_RUNNER         # run submissions remotely, never on this server
+        value: judge0
+      - key: JUDGE0_URL
+        value: https://ce.judge0.com
+      - key: OFFICER_EMAIL       # optional placement officer account
+        sync: false
+      - key: OFFICER_PASSWORD
+        sync: false

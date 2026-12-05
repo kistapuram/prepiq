@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="theme-color" content="#07080c">
+  <meta name="description" content="PrepIQ: an AI-powered placement preparation and readiness prediction system.">
+  <title>{% block title %}PrepIQ{% endblock %} &middot; PrepIQ</title>
+  <link rel="icon" href="{{ url_for('static', filename='images/favicon.svg') }}" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  {% block head %}{% endblock %}
+  <script>
+    // Enable entrance animations only when motion is welcome; reveal everything if scripts never start.
+    (function () {
+      var root = document.documentElement;
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        root.classList.add("motion");
+        setTimeout(function () { if (!window.__prepiqReady) root.classList.remove("motion"); }, 2500);
+      }
+    })();
+  </script>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-brand-500 focus:px-4 focus:py-2 focus:text-white">Skip to content</a>
+
+  {% block layout %}{% endblock %}
+
+  <div id="toasts" class="pointer-events-none fixed inset-x-4 bottom-4 z-[80] flex flex-col items-end gap-2 sm:inset-x-auto sm:right-6 sm:bottom-6" role="status" aria-live="polite"></div>
+
+  {# Shared confirm dialog (driven by static/js/components/modal.js) #}
+  <div id="confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <div class="modal sm:max-w-md" data-modal-panel>
+      <h2 id="confirm-title" class="h-section">Are you sure?</h2>
+      <p id="confirm-message" class="mt-2 text-sm text-muted"></p>
+      <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <button type="button" class="btn-secondary" data-confirm-cancel>Cancel</button>
+        <button type="button" class="btn-danger" data-confirm-accept>Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="page-veil" aria-hidden="true"></div>
+
+  <script id="flash-data" type="application/json">{{ get_flashed_messages(with_categories=true)|tojson }}</script>
+  <script src="{{ url_for('static', filename='vendor/gsap.min.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='vendor/ScrollTrigger.min.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='vendor/lenis.min.js') }}" defer></script>
+  {% block vendor %}{% endblock %}
+  <script type="module" src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

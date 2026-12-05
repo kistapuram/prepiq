@@ -1,0 +1,62 @@
+{% extends "layouts/app.html" %}
+{% import "components/macros.html" as ui %}
+{% block title %}Test result{% endblock %}
+
+{% block content %}
+{% call ui.page_header(category_name ~ " result", "Completed " ~ attempt.completed_at.strftime("%d %b %Y at %H:%M") ~ " UTC", crumbs=[("Dashboard", url_for("dashboard.index")), ("Aptitude", url_for("aptitude.index"))]) %}
+  <a class="btn-primary" href="{{ url_for('aptitude.index') }}">{{ ui.icon("refresh") }} Take another test</a>
+{% endcall %}
+
+{% set skipped = attempt.answers|selectattr("selected_index", "none")|list|length %}
+<section class="card card-pad flex flex-col items-center gap-8 sm:flex-row" aria-label="Summary" data-enter>
+  {{ ui.ring(attempt.score, size=148, stroke=12, suffix="%") }}
+  <dl class="grid flex-1 grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
+    {% for label, value, tone in [
+      ("Correct", attempt.correct, "text-success"),
+      ("Incorrect", attempt.total - attempt.correct - skipped, "text-danger"),
+      ("Skipped", skipped, "text-muted"),
+      ("Time used", "%d:%02d"|format((attempt.duration or 0) // 60, (attempt.duration or 0) % 60), "text-fg"),
+    ] %}
+    <div>
+      <dt class="text-xs text-muted">{{ label }}</dt>
+      <dd class="mt-1 font-display text-2xl font-extrabold tabular-nums {{ tone }}">{{ value }}</dd>
+    </div>
+    {% endfor %}
+  </dl>
+</section>
+
+<h2 class="h-section mb-3 mt-8" data-reveal>Question review</h2>
+<ol class="space-y-4">
+  {% for answer in attempt.answers %}
+  {% set q = answer.question %}
+  <li class="card card-pad" data-reveal>
+    <div class="flex items-start justify-between gap-3">
+      <p class="eyebrow">Question {{ loop.index }}</p>
+      {% if answer.selected_index is none %}<span class="badge">Skipped</span>
+      {% elif answer.is_correct %}<span class="badge-success">{{ ui.icon("check", "h-3 w-3") }} Correct</span>
+      {% else %}<span class="badge-danger">{{ ui.icon("x", "h-3 w-3") }} Incorrect</span>{% endif %}
+    </div>
+    <p class="mt-2 font-medium leading-relaxed">{{ q.text }}</p>
+    <ul class="mt-4 space-y-2">
+      {% for option in q.options %}
+      {% set is_correct = loop.index0 == q.correct_index %}
+      {% set is_chosen = loop.index0 == answer.selected_index %}
+      <li class="flex items-center gap-3 rounded-xl border px-3.5 py-2.5 text-sm
+                 {{ 'border-success/40 bg-success/10' if is_correct else ('border-danger/40 bg-danger/10' if is_chosen else 'border-line bg-ink-900 text-muted') }}">
+        <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-2xs font-bold
+                     {{ 'bg-success text-ink-950' if is_correct else ('bg-danger text-ink-950' if is_chosen else 'border border-white/15') }}">{{ "ABCD"[loop.index0] }}</span>
+        <span class="flex-1">{{ option }}</span>
+        {% if is_correct %}<span class="text-2xs font-semibold uppercase tracking-wider text-success">Correct answer</span>
+        {% elif is_chosen %}<span class="text-2xs font-semibold uppercase tracking-wider text-danger">Your answer</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% if q.explanation %}
+    <div class="mt-4 flex gap-3 rounded-xl border border-line bg-ink-900 p-3.5 text-sm text-muted">
+      {{ ui.icon("info", "mt-0.5 h-4 w-4 text-brand-300") }}<p><span class="font-semibold text-fg">Explanation.</span> {{ q.explanation }}</p>
+    </div>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ol>
+{% endblock %}

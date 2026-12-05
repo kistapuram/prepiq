@@ -1,0 +1,105 @@
+{% extends "layouts/app.html" %}
+{% import "components/macros.html" as ui %}
+{% block title %}Coding Practice{% endblock %}
+
+{% block content %}
+{{ ui.page_header("Coding Practice", "Write real code and have it judged against sample and hidden test cases.", crumbs=[("Dashboard", url_for("dashboard.index"))]) }}
+
+{# -------------------------------------------------- Progress summary #}
+<section class="card grid grid-cols-1 divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0" aria-label="Progress by difficulty" data-enter>
+  {% for level in difficulties %}
+  {% set p = progress[level] %}
+  <div class="p-5">
+    <div class="flex items-center justify-between">
+      {{ ui.difficulty_badge(level) }}
+      <span class="text-sm tabular-nums text-muted"><span class="font-display text-xl font-extrabold text-fg">{{ p.solved }}</span> / {{ p.total }}</span>
+    </div>
+    <div class="mt-3">{{ ui.meter(p.solved, max=p.total or 1, tone={"easy": "success", "medium": "warning", "hard": "danger"}[level]) }}</div>
+  </div>
+  {% endfor %}
+</section>
+
+{# ------------------------------------------------------------ Filters #}
+<form method="get" class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_auto_auto]" role="search" aria-label="Filter problems" data-enter>
+  <div class="relative sm:col-span-2 lg:col-span-1">
+    <label for="q" class="sr-only">Search problems</label>
+    <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-subtle">{{ ui.icon("search") }}</span>
+    <input class="input pl-10" id="q" name="q" type="search" value="{{ filters.q }}" placeholder="Search by title or topic" maxlength="60">
+  </div>
+  <div>
+    <label for="difficulty" class="sr-only">Difficulty</label>
+    <select class="select" id="difficulty" name="difficulty" data-autosubmit>
+      <option value="">All difficulties</option>
+      {% for level in difficulties %}<option value="{{ level }}" {{ "selected" if filters.difficulty == level }}>{{ level|capitalize }}</option>{% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="topic" class="sr-only">Topic</label>
+    <select class="select" id="topic" name="topic" data-autosubmit>
+      <option value="">All topics</option>
+      {% for t in topics %}<option value="{{ t }}" {{ "selected" if filters.topic == t }}>{{ t }}</option>{% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="status" class="sr-only">Status</label>
+    <select class="select" id="status" name="status" data-autosubmit>
+      <option value="">Any status</option>
+      <option value="solved" {{ "selected" if filters.status == "solved" }}>Solved</option>
+      <option value="unsolved" {{ "selected" if filters.status == "unsolved" }}>Unsolved</option>
+    </select>
+  </div>
+  <div class="flex gap-2">
+    <button type="submit" class="btn-secondary flex-1">Apply</button>
+    {% if filters.values()|select|list %}<a class="btn-ghost" href="{{ url_for('coding.index') }}">Reset</a>{% endif %}
+  </div>
+</form>
+
+{# ------------------------------------------------------ Problem list #}
+<section class="mt-5" aria-label="Problems" data-reveal>
+  {% if problems %}
+  <p class="caption mb-2">Showing {{ problems|length }} of {{ total }} problems</p>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col" class="w-12"><span class="sr-only">Status</span></th>
+          <th scope="col">Problem</th>
+          <th scope="col">Topic</th>
+          <th scope="col">Difficulty</th>
+          <th scope="col"><span class="sr-only">Open</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for problem in problems %}
+        <tr>
+          <td>
+            {% if problem.id in solved %}
+            <span class="flex h-6 w-6 items-center justify-center rounded-full bg-success/15 text-success" title="Solved">{{ ui.icon("check", "h-3.5 w-3.5") }}<span class="sr-only">Solved</span></span>
+            {% elif problem.id in attempted %}
+            <span class="flex h-6 w-6 items-center justify-center rounded-full bg-warning/15 text-warning" title="Attempted"><span class="dot"></span><span class="sr-only">Attempted</span></span>
+            {% else %}
+            <span class="flex h-6 w-6 items-center justify-center rounded-full border border-line" title="Not attempted"><span class="sr-only">Not attempted</span></span>
+            {% endif %}
+          </td>
+          <td><a class="font-medium transition-colors hover:text-brand-300" href="{{ url_for('coding.detail', slug=problem.slug) }}">{{ problem.title }}</a></td>
+          <td><span class="chip">{{ problem.topic }}</span></td>
+          <td>{{ ui.difficulty_badge(problem.difficulty) }}</td>
+          <td class="text-right"><a class="btn-ghost btn-sm" href="{{ url_for('coding.detail', slug=problem.slug) }}" aria-label="Solve {{ problem.title }}">Solve {{ ui.icon("arrow-right", "h-3.5 w-3.5 icon-shift") }}</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {% call ui.empty("search", "No problems match your filters", "Try a different search term or clear the filters.") %}
+    <a class="btn-secondary btn-sm" href="{{ url_for('coding.index') }}">Clear filters</a>
+  {% endcall %}
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script type="module">
+  document.querySelectorAll("[data-autosubmit]").forEach((select) => select.addEventListener("change", () => select.form.requestSubmit()));
+</script>
+{% endblock %}

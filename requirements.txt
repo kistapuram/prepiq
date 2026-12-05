@@ -1,0 +1,13 @@
+Flask>=3.1,<4
+Flask-Login>=0.6.3,<0.7
+Flask-SQLAlchemy>=3.1,<4
+Flask-WTF>=1.2,<2
+pypdf>=5.0
+python-dotenv>=1.0
+
+# Production (Linux containers; PostgreSQL via DATABASE_URL)
+gunicorn>=23; sys_platform != "win32"
+psycopg[binary]>=3.2
+
+# Tests
+pytest>=8.0

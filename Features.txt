@@ -1,0 +1,47 @@
+**Updated primary functionalities**
+
+1. **Student Registration & Login**
+
+2. **Student Profile & Dashboard**
+
+3. **Aptitude Practice**
+
+4. **Coding Practice**
+
+5. **Resume Analysis**
+
+* Upload PDF resume
+
+
+* Resume score
+
+
+* Skills, strengths, weaknesses, suggestions
+
+
+
+
+6. **Resume-to-Job Matching**
+
+* Paste job description from LinkedIn
+
+
+* Job match percentage
+
+
+* Matching skills
+
+
+* Missing skills
+
+
+* Skill-gap recommendations
+
+
+
+
+7. **AI Mock Interview**
+
+8. **Placement Readiness Score**
+
+9. **Personalized AI Placement Assistant**

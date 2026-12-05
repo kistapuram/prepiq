@@ -1,0 +1,10 @@
+.env
+instance/
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+.venv/
+venv/
+# College reports and review decks stay local (they can contain personal details)
+*.pdf

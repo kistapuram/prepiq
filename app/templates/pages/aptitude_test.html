@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+{% block title %}{{ category_name }} test{% endblock %}
+
+{# Focus mode: no sidebar while a timed test is running. #}
+{% block layout %}
+<div id="test" data-submit-url="{{ url_for('aptitude.submit', attempt_id=attempt.id) }}" data-remaining="{{ remaining }}"
+     data-attempt="{{ attempt.id }}" data-total="{{ attempt.total }}">
+
+  <header class="sticky top-0 z-40 border-b border-line bg-ink-950/85 backdrop-blur-xl">
+    <div class="mx-auto flex h-16 max-w-4xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div class="min-w-0">
+        <p class="eyebrow">Aptitude test</p>
+        <p class="truncate text-sm font-semibold">{{ category_name }}</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2 rounded-xl border border-line bg-ink-900 px-3 py-1.5 font-mono text-sm font-medium tabular-nums transition-colors" id="timer" role="timer" aria-live="off" aria-label="Time remaining">
+          {{ ui.icon("clock", "h-4 w-4 text-muted") }}<span id="timer-text">--:--</span>
+        </div>
+        <button type="button" class="btn-primary btn-sm" id="submit-test">Submit</button>
+      </div>
+    </div>
+    <div class="h-0.5 bg-white/5"><div id="progress" class="h-full origin-left scale-x-0 bg-gradient-to-r from-brand-500 to-aqua transition-transform duration-500 ease-spring"></div></div>
+  </header>
+
+  <main id="main" class="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
+    <div class="grid gap-6 lg:grid-cols-[1fr_15rem]">
+      <div>
+        {% for answer in attempt.answers %}
+        <section class="question card card-pad" data-question="{{ answer.question_id }}" data-index="{{ loop.index0 }}" {{ "hidden" if not loop.first }}
+                 aria-labelledby="q-title-{{ loop.index }}">
+          <div class="flex items-center justify-between">
+            <p class="eyebrow">Question {{ loop.index }} of {{ attempt.total }}</p>
+            <span class="badge capitalize">{{ answer.question.category }}</span>
+          </div>
+          <h1 id="q-title-{{ loop.index }}" class="mt-4 text-lg font-semibold leading-relaxed sm:text-xl">{{ answer.question.text }}</h1>
+          <fieldset class="mt-6 space-y-2.5">
+            <legend class="sr-only">Choose one answer</legend>
+            {% for option in answer.question.options %}
+            <label class="option">
+              <input type="radio" name="q-{{ answer.question_id }}" value="{{ loop.index0 }}">
+              <span class="option-body !items-center">
+                <span class="option-mark">{{ "ABCD"[loop.index0] }}</span>
+                <span class="text-sm">{{ option }}</span>
+              </span>
+            </label>
+            {% endfor %}
+          </fieldset>
+        </section>
+        {% endfor %}
+
+        <div class="mt-5 flex items-center justify-between">
+          <button type="button" class="btn-secondary" id="prev" disabled>Previous</button>
+          <button type="button" class="btn-ghost btn-sm" id="clear">Clear answer</button>
+          <button type="button" class="btn-secondary" id="next">Next {{ ui.icon("arrow-right", "h-4 w-4 icon-shift") }}</button>
+        </div>
+      </div>
+
+      {# Question palette #}
+      <aside class="card card-pad h-fit lg:sticky lg:top-24" aria-label="Question navigator">
+        <p class="eyebrow">Navigator</p>
+        <div class="mt-3 grid grid-cols-8 gap-1.5 sm:grid-cols-10 lg:grid-cols-5" id="palette">
+          {% for answer in attempt.answers %}
+          <button type="button" class="h-9 rounded-lg border border-line bg-ink-900 text-xs font-semibold tabular-nums text-muted transition duration-150 hover:border-white/25"
+                  data-jump="{{ loop.index0 }}" aria-label="Go to question {{ loop.index }}">{{ loop.index }}</button>
+          {% endfor %}
+        </div>
+        <p class="mt-4 text-xs text-muted"><span id="answered-count" class="font-semibold text-fg">0</span> of {{ attempt.total }} answered</p>
+        <ul class="mt-3 space-y-1.5 text-2xs text-subtle">
+          <li class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded bg-brand-500"></span> Answered</li>
+          <li class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded border border-brand-300"></span> Current</li>
+        </ul>
+      </aside>
+    </div>
+  </main>
+</div>
+{% endblock %}
+
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/pages/aptitude-test.js') }}"></script>{% endblock %}

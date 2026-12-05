@@ -1,0 +1,128 @@
+{% extends "layouts/app.html" %}
+{% import "components/macros.html" as ui %}
+{% block title %}Job Match{% endblock %}
+
+{% block content %}
+{% call ui.page_header("Resume-to-Job Matching", "Paste a job description from LinkedIn or a careers page to see how well your resume fits and what is missing.", crumbs=[("Dashboard", url_for("dashboard.index"))]) %}
+  {{ ui.engine_badge(ai_engine_label) }}
+{% endcall %}
+
+{% if not resumes %}
+<div data-enter>
+  {% call ui.empty("file", "Upload a resume first", "Job matching compares a job description against your analysed resume and the skills on your profile.") %}
+    <a class="btn-primary" href="{{ url_for('resume.index') }}">{{ ui.icon("upload") }} Upload resume</a>
+  {% endcall %}
+</div>
+{% else %}
+<div class="grid gap-5 lg:grid-cols-5">
+  {# ------------------------------------------------------------ Form #}
+  <div class="space-y-5 lg:col-span-2">
+    <section class="card card-pad" aria-labelledby="form-title" data-enter>
+      <h2 id="form-title" class="h-section">New match</h2>
+      <form id="match-form" class="mt-4 space-y-4" data-validate data-ajax novalidate data-url="{{ url_for('jobmatch.create') }}">
+        {{ ui.field("job_title", "Job title", attrs='maxlength="120"', placeholder="e.g. Software Engineer Intern", value=(match.job_title if match else "")) }}
+        <div class="field">
+          <label class="label" for="f-resume">Resume to compare <span class="text-danger" aria-hidden="true">*</span></label>
+          <select class="select" id="f-resume" name="resume_id" required>
+            {% for r in resumes %}<option value="{{ r.id }}" {{ "selected" if match and match.resume_id == r.id }}>{{ r.filename }} (score {{ r.score }})</option>{% endfor %}
+          </select>
+          <p class="field-error" role="alert"></p>
+        </div>
+        <div class="field">
+          <label class="label" for="f-jd">Job description <span class="text-danger" aria-hidden="true">*</span></label>
+          <textarea class="textarea !min-h-[14rem]" id="f-jd" name="job_description" required minlength="{{ min_chars }}" maxlength="{{ max_chars }}"
+                    data-counter="#jd-count" data-label="Job description" placeholder="Paste the full job description here: responsibilities, required skills and qualifications." data-lenis-prevent>{{ match.job_description if match else "" }}</textarea>
+          <p class="field-error" role="alert"></p>
+          <p class="field-hint text-right tabular-nums" id="jd-count"></p>
+        </div>
+        <button type="submit" class="btn-primary w-full">{{ ui.icon("target") }} Calculate match</button>
+      </form>
+    </section>
+
+    <section class="card card-pad" aria-labelledby="history-title" data-enter>
+      <h2 id="history-title" class="h-section">Previous matches</h2>
+      {% if history %}
+      <ul class="mt-3 space-y-1">
+        {% for item in history %}
+        <li class="flex items-center gap-1 rounded-xl {{ 'bg-brand-500/10' if match and item.id == match.id }}" data-row>
+          <a href="{{ url_for('jobmatch.index', id=item.id) }}" class="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2.5 py-2 transition hover:bg-white/[0.04]">
+            {{ ui.score_badge(item.match_percent, "%") }}
+            <span class="min-w-0">
+              <span class="block truncate text-sm font-medium">{{ item.job_title or "Untitled role" }}</span>
+              <span class="block text-xs text-subtle">{{ item.created_at|time_ago }}</span>
+            </span>
+          </a>
+          {{ ui.delete_button(url_for("jobmatch.delete", match_id=item.id), "Delete this job match? Your readiness score will be recalculated.", redirect=url_for("jobmatch.index")) }}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="mt-3 text-sm text-muted">Your saved matches will appear here.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  {# ---------------------------------------------------------- Result #}
+  <div class="space-y-5 lg:col-span-3" id="match-result">
+    {% if match %}
+    <section class="card card-pad relative overflow-hidden" aria-labelledby="result-title" data-enter>
+      <div class="glow-orb -right-24 -top-24 h-64 w-64 bg-brand-500/15" aria-hidden="true"></div>
+      <div class="relative flex flex-col items-center gap-6 sm:flex-row">
+        {{ ui.ring(match.match_percent, size=148, stroke=12, caption="Match", suffix="%") }}
+        <div class="min-w-0 flex-1 text-center sm:text-left">
+          <p class="eyebrow">Job match</p>
+          <h2 id="result-title" class="h-section mt-1">{{ match.job_title or "Untitled role" }}</h2>
+          <p class="mt-2 text-sm text-muted">
+            {% set required = match.matching_skills|length + match.missing_skills|length %}
+            {% if required %}Your resume covers {{ match.matching_skills|length }} of the {{ required }} skills this job asks for.
+            {% else %}No specific technical skills were recognised in this description, so the score reflects overall wording similarity.{% endif %}
+          </p>
+          <div class="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
+            {{ ui.engine_badge(match.engine) }}
+            {% if match.resume %}<span class="badge">{{ ui.icon("file", "h-3 w-3") }} {{ match.resume.filename }}</span>{% endif %}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid gap-5 md:grid-cols-2">
+      <section class="card card-pad" aria-labelledby="matching-title" data-reveal>
+        <h2 id="matching-title" class="h-section">Matching skills <span class="ml-1 text-sm font-normal text-subtle">{{ match.matching_skills|length }}</span></h2>
+        {% if match.matching_skills %}
+        <div class="mt-3 flex flex-wrap gap-1.5">{% for s in match.matching_skills %}<span class="chip-success">{{ ui.icon("check", "mr-1 h-3 w-3") }}{{ s }}</span>{% endfor %}</div>
+        {% else %}<p class="mt-2 text-sm text-muted">None of the required skills were found on your resume or profile.</p>{% endif %}
+      </section>
+      <section class="card card-pad" aria-labelledby="missing-title" data-reveal>
+        <h2 id="missing-title" class="h-section">Missing skills <span class="ml-1 text-sm font-normal text-subtle">{{ match.missing_skills|length }}</span></h2>
+        {% if match.missing_skills %}
+        <div class="mt-3 flex flex-wrap gap-1.5">{% for s in match.missing_skills %}<span class="chip-danger">{{ s }}</span>{% endfor %}</div>
+        {% else %}<p class="mt-2 text-sm text-muted">You cover every skill we recognised in this description.</p>{% endif %}
+      </section>
+    </div>
+
+    <section class="card card-pad" aria-labelledby="gap-title" data-reveal>
+      <h2 id="gap-title" class="h-section flex items-center gap-2"><span class="text-brand-300">{{ ui.icon("trend") }}</span> Skill-gap recommendations</h2>
+      {% if match.recommendations %}
+      <ol class="mt-4 space-y-2.5">
+        {% for rec in match.recommendations %}
+        <li class="rounded-xl border border-line bg-ink-900 p-3.5">
+          <p class="text-sm font-semibold">{{ rec.skill }}</p>
+          <p class="mt-1 text-sm text-muted">{{ rec.advice }}</p>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <p class="mt-2 text-sm text-muted">No skill gaps to close for this role. Tailor your resume wording to the description and apply.</p>
+      {% endif %}
+    </section>
+    {% else %}
+    <div data-enter>
+      {% call ui.empty("target", "Paste a job description to begin", "You will get a match percentage, the skills you already have, the ones you are missing, and how to close each gap.") %}{% endcall %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}{% if resumes %}<script type="module" src="{{ url_for('static', filename='js/pages/jobmatch.js') }}"></script>{% endif %}{% endblock %}

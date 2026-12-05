@@ -1,0 +1,30 @@
+{% extends "layouts/auth.html" %}
+{% import "components/macros.html" as ui %}
+{% block title %}Create account{% endblock %}
+
+{% block auth_form %}
+<h1 class="h-page" data-enter>Create your account</h1>
+<p class="mt-1 text-sm text-muted" data-enter>Start tracking your placement readiness in minutes.</p>
+
+<form method="post" class="mt-6 space-y-4" data-validate novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div data-enter>{{ ui.field("name", "Full name", value=form.name, error=errors.name, required=True, autocomplete="name", attrs='minlength="2" maxlength="80" autofocus') }}</div>
+  <div data-enter>{{ ui.field("email", "Email", type="email", value=form.email, error=errors.email, required=True, autocomplete="email", placeholder="you@college.edu", attrs='maxlength="120"') }}</div>
+  <div class="field{{ ' has-error' if errors.password }}" data-enter>
+    <label class="label" for="f-password">Password <span class="text-danger" aria-hidden="true">*</span></label>
+    <div class="relative">
+      <input class="input pr-11" id="f-password" name="password" type="password" required minlength="8" maxlength="128" data-rule="password" autocomplete="new-password" aria-describedby="e-password">
+      <button type="button" class="btn-icon absolute right-1 top-1/2 -translate-y-1/2" data-toggle-password="f-password" aria-label="Show password" aria-pressed="false">{{ ui.icon("eye") }}</button>
+    </div>
+    <p class="field-error" id="e-password" role="alert">{{ errors.password }}</p>
+    <p class="field-hint">At least 8 characters, with a letter and a number.</p>
+  </div>
+  <div data-enter>{{ ui.field("confirm_password", "Confirm password", type="password", error=errors.confirm_password, required=True, autocomplete="new-password", attrs='data-match="password" data-label="Confirmation"') }}</div>
+  <button type="submit" class="btn-primary btn-lg w-full" data-enter>Create account {{ ui.icon("arrow-right", "h-4 w-4 icon-shift") }}</button>
+</form>
+
+<p class="mt-6 text-center text-sm text-muted" data-enter>
+  Already have an account? <a class="font-semibold text-brand-300 hover:text-brand-400" href="{{ url_for('auth.login') }}">Sign in</a>
+</p>
+<p class="mt-3 text-center text-xs text-subtle" data-enter>Your college placement officer, where one is set up on this site, can see your profile details and scores.</p>
+{% endblock %}

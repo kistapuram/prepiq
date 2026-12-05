@@ -1,0 +1,112 @@
+{% extends "layouts/app.html" %}
+{% import "components/macros.html" as ui %}
+{% block title %}Aptitude Practice{% endblock %}
+
+{% set SECTION_ICONS = {"quantitative": "brain", "logical": "layers", "verbal": "file", "mixed": "bolt"} %}
+
+{% block content %}
+{{ ui.page_header("Aptitude Practice", "Timed tests graded on the server, with an explanation for every question.", crumbs=[("Dashboard", url_for("dashboard.index"))]) }}
+
+{% if in_progress %}
+<a href="{{ url_for('aptitude.test', attempt_id=in_progress.id) }}" class="alert-warning mb-6 items-center" data-enter>
+  {{ ui.icon("clock", "h-4 w-4") }}
+  <span class="flex-1">You have a {{ categories[in_progress.category][0] }} test in progress. The timer is still running.</span>
+  <span class="font-semibold">Resume test</span>{{ ui.icon("chevron-right") }}
+</a>
+{% endif %}
+
+{# ------------------------------------------------------- Start a test #}
+<section class="card card-pad" aria-labelledby="start-title" data-enter>
+  <h2 id="start-title" class="h-section">Start a new test</h2>
+  <form method="post" action="{{ url_for('aptitude.start') }}" class="mt-5" data-validate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <fieldset>
+      <legend class="label">1. Choose a section</legend>
+      <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {% for key, (name, blurb) in categories.items() %}
+        <label class="option">
+          <input type="radio" name="category" value="{{ key }}" {{ "checked" if key == "mixed" }} required>
+          <span class="option-body">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/5 text-brand-300">{{ ui.icon(SECTION_ICONS[key]) }}</span>
+            <span class="min-w-0">
+              <span class="block text-sm font-semibold">{{ name }}</span>
+              <span class="mt-0.5 block text-xs text-muted">{{ blurb }}</span>
+              <span class="mt-2 block text-2xs font-medium uppercase tracking-wider text-subtle">{{ counts.get(key, 0) }} questions</span>
+            </span>
+          </span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <div class="mt-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <fieldset>
+        <legend class="label">2. Number of questions</legend>
+        <div class="flex gap-2">
+          {% for n in question_counts %}
+          <label class="option">
+            <input type="radio" name="count" value="{{ n }}" {{ "checked" if n == 10 }} required>
+            <span class="option-body !items-center !px-4 !py-2.5">
+              <span class="text-sm font-semibold tabular-nums">{{ n }}</span>
+              <span class="text-xs text-muted">{{ n }} min</span>
+            </span>
+          </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <button type="submit" class="btn-primary btn-lg">{{ ui.icon("play", "h-4 w-4") }} Start test</button>
+    </div>
+  </form>
+</section>
+
+{# ------------------------------------------------------------ History #}
+<section class="mt-8" aria-labelledby="history-title" data-reveal>
+  <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <h2 id="history-title" class="h-section">Your attempts</h2>
+    <nav class="tabs" aria-label="Filter attempts by section">
+      <a class="tab{{ ' is-active' if not selected_category }}" href="{{ url_for('aptitude.index') }}">All</a>
+      {% for key, (name, _blurb) in categories.items() %}
+      <a class="tab{{ ' is-active' if selected_category == key }}" href="{{ url_for('aptitude.index', category=key) }}">{{ name.split()[0] }}</a>
+      {% endfor %}
+    </nav>
+  </div>
+
+  {% if history.items %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col">Section</th>
+          <th scope="col">Score</th>
+          <th scope="col">Correct</th>
+          <th scope="col">Time used</th>
+          <th scope="col">Taken</th>
+          <th scope="col"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for attempt in history.items %}
+        <tr data-row>
+          <td class="font-medium">{{ categories[attempt.category][0] }}</td>
+          <td>{{ ui.score_badge(attempt.score, "%") }}</td>
+          <td class="tabular-nums text-muted">{{ attempt.correct }} / {{ attempt.total }}</td>
+          <td class="tabular-nums text-muted">{{ "%d:%02d"|format((attempt.duration or 0) // 60, (attempt.duration or 0) % 60) }}</td>
+          <td class="text-muted">{{ attempt.completed_at|time_ago }}</td>
+          <td>
+            <div class="flex items-center justify-end gap-1">
+              <a class="btn-ghost btn-sm" href="{{ url_for('aptitude.result', attempt_id=attempt.id) }}">Review</a>
+              {{ ui.delete_button(url_for("aptitude.delete", attempt_id=attempt.id), "Delete this attempt? Your readiness score will be recalculated.") }}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ ui.pager(history, "aptitude.index", {"category": selected_category} if selected_category else {}) }}
+  {% else %}
+  {% call ui.empty("brain", "No attempts " ~ ("in this section " if selected_category else "") ~ "yet", "Start a test above. Your results and explanations will be saved here.") %}{% endcall %}
+  {% endif %}
+</section>
+{% endblock %}

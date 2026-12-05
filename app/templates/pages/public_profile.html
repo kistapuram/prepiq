@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+{% block title %}{{ student.name }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block layout %}
+<main id="main" class="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
+  <a href="{{ url_for('main.index') }}" class="mb-6 inline-block font-display text-lg font-extrabold">Prep<span class="text-brand-300">IQ</span></a>
+
+  {% if settings.is_demo %}<p class="alert-warning mb-5">This is a demo profile filled with sample data.</p>{% endif %}
+
+  <section class="card card-pad flex flex-col items-center gap-6 text-center sm:flex-row sm:text-left" data-enter>
+    {{ ui.ring(readiness.score if readiness.assessed_count else none, size=150, stroke=12, caption="readiness") }}
+    <div class="min-w-0 flex-1">
+      <h1 class="h-page">{{ student.name }}</h1>
+      <p class="mt-1 text-sm text-muted">{{ [student.target_role, student.branch, student.college, student.graduation_year|string if student.graduation_year else ""]|select|join(" · ") }}</p>
+      {% if student.bio %}<p class="mt-3 text-sm text-muted">{{ student.bio }}</p>{% endif %}
+      <div class="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
+        <span class="badge-brand">{{ readiness.level }}</span>
+        <span class="badge">Level {{ game.level }} &middot; {{ game.xp }} XP</span>
+        <span class="badge">Longest streak {{ game.longest_streak }} d</span>
+        {% if student.github %}<a class="badge hover:text-fg" href="{{ student.github }}" rel="noopener nofollow" target="_blank">GitHub</a>{% endif %}
+        {% if student.linkedin %}<a class="badge hover:text-fg" href="{{ student.linkedin }}" rel="noopener nofollow" target="_blank">LinkedIn</a>{% endif %}
+      </div>
+    </div>
+  </section>
+
+  <div class="mt-5 grid gap-5 md:grid-cols-2">
+    <section class="card card-pad" data-enter>
+      <h2 class="h-section">Score breakdown</h2>
+      <ul class="mt-4 space-y-3">
+        {% for c in readiness.components %}
+        <li>
+          <div class="mb-1 flex justify-between text-xs"><span class="text-muted">{{ c.label }}</span><span class="font-semibold tabular-nums">{{ c.score|round|int if c.assessed else "–" }}</span></div>
+          {{ ui.meter(c.score, tone=(c.score|tone if c.assessed else "muted")) }}
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    <section class="card card-pad" data-enter>
+      <h2 class="h-section">Skills</h2>
+      <div class="mt-4 flex flex-wrap gap-2">
+        {% for skill in student.skill_list %}<span class="chip">{{ skill }}</span>{% else %}<p class="text-sm text-muted">No skills listed.</p>{% endfor %}
+      </div>
+      <h2 class="h-section mt-6">Badges</h2>
+      <div class="mt-4 flex flex-wrap gap-2">
+        {% for b in game.badges if b.earned %}<span class="badge-brand" title="{{ b.description }}">{{ ui.icon(b.icon, "h-3 w-3") }}{{ b.name }}</span>{% else %}<p class="text-sm text-muted">No badges yet.</p>{% endfor %}
+      </div>
+    </section>
+  </div>
+
+  {% if projects %}
+  <section class="card card-pad mt-5" data-reveal>
+    <h2 class="h-section">Projects</h2>
+    <ul class="mt-4 space-y-3">
+      {% for p in projects %}
+      <li class="panel p-4">
+        <h3 class="text-sm font-semibold">{% if p.link %}<a class="text-brand-300" href="{{ p.link }}" rel="noopener nofollow" target="_blank">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}</h3>
+        {% if p.tech_stack %}<p class="mt-1 text-xs text-subtle">{{ p.tech_stack }}</p>{% endif %}
+        {% if p.description %}<p class="mt-2 text-sm text-muted">{{ p.description }}</p>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if certifications %}
+  <section class="card card-pad mt-5" data-reveal>
+    <h2 class="h-section">Certifications</h2>
+    <ul class="mt-3 space-y-1 text-sm text-muted">
+      {% for c in certifications %}<li>{{ c.name }}{% if c.issuer %} &middot; {{ c.issuer }}{% endif %}{% if c.year %} ({{ c.year }}){% endif %}</li>{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <p class="mt-8 text-center text-xs text-subtle">Scores are produced by PrepIQ from this student's practice activity. Profile details are self-reported.</p>
+</main>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% extends "layouts/app.html" %}
+{% import "components/macros.html" as ui %}
+{% block title %}{{ problem.title }}{% endblock %}
+
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/codemirror.min.css') }}">{% endblock %}
+
+{% block content %}
+{% call ui.page_header(problem.title, crumbs=[("Dashboard", url_for("dashboard.index")), ("Coding", url_for("coding.index"))]) %}
+  {{ ui.difficulty_badge(problem.difficulty) }}
+  <span class="chip">{{ problem.topic }}</span>
+  <span class="badge-success {{ '' if solved else 'hidden' }}" id="solved-badge">{{ ui.icon("check", "h-3 w-3") }} Solved</span>
+{% endcall %}
+
+<div class="grid gap-5 xl:grid-cols-2">
+  {# ----------------------------------------------- Statement & history #}
+  <section class="card min-w-0" aria-label="Problem" data-enter>
+    <div class="border-b border-line p-3" data-tabs>
+      <div class="tabs" role="tablist" aria-label="Problem sections">
+        <button type="button" class="tab" role="tab" aria-selected="true" data-tab="panel-description">Description</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" tabindex="-1" data-tab="panel-submissions">Submissions <span id="submission-count" class="ml-1 text-subtle">{{ history|length }}</span></button>
+      </div>
+    </div>
+
+    <div id="panel-description" class="card-pad space-y-6" role="tabpanel">
+      <p class="prose-text !text-fg">{{ problem.statement }}</p>
+      {% for heading, body in [("Input", problem.input_format), ("Output", problem.output_format), ("Constraints", problem.constraints)] if body %}
+      <div>
+        <h2 class="eyebrow mb-1.5">{{ heading }}</h2>
+        <p class="prose-text">{{ body }}</p>
+      </div>
+      {% endfor %}
+      <div>
+        <h2 class="eyebrow mb-2">Examples</h2>
+        <div class="space-y-3">
+          {% for sample in problem.samples %}
+          <div class="grid gap-2 sm:grid-cols-2">
+            <div><p class="caption mb-1">Input</p><pre class="code-block">{{ sample.input }}</pre></div>
+            <div><p class="caption mb-1">Expected output</p><pre class="code-block">{{ sample.expected }}</pre></div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      <p class="caption">{{ problem.test_cases|length }} test cases in total ({{ problem.samples|length }} visible, {{ problem.test_cases|length - problem.samples|length }} hidden).</p>
+    </div>
+
+    <div id="panel-submissions" class="p-3 sm:p-4" role="tabpanel" hidden>
+      <div id="submissions-empty" class="{{ 'hidden' if history }}">
+        {% call ui.empty("code", "No submissions yet", "Submit your solution to see it judged against every test case.") %}{% endcall %}
+      </div>
+      <div class="table-wrap {{ '' if history else 'hidden' }}" id="submissions-table">
+        <table class="table !min-w-0">
+          <thead><tr><th scope="col">Result</th><th scope="col">Tests</th><th scope="col">Language</th><th scope="col">Runtime</th><th scope="col">When</th></tr></thead>
+          <tbody id="submissions-body">
+            {% for s in history %}
+            <tr>
+              <td><span class="badge-{{ 'success' if s.status == 'accepted' else 'danger' }}">{{ status_labels.get(s.status, s.status) }}</span></td>
+              <td class="tabular-nums text-muted">{{ s.passed }} / {{ s.total }}</td>
+              <td class="capitalize text-muted">{{ s.language }}</td>
+              <td class="tabular-nums text-muted">{{ s.runtime_ms }} ms</td>
+              <td class="text-muted">{{ s.created_at|time_ago }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  {# ------------------------------------------------------- Workspace #}
+  <section class="min-w-0 space-y-5" aria-label="Code editor" data-enter>
+    {% if languages %}
+    <div class="card overflow-hidden">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line p-3">
+        <div class="flex items-center gap-2">
+          <label for="language" class="sr-only">Language</label>
+          <select id="language" class="select !w-auto !py-1.5 text-xs">
+            {% for key, spec in languages.items() %}<option value="{{ key }}">{{ spec.label }}</option>{% endfor %}
+          </select>
+          <button type="button" class="btn-ghost btn-sm" id="reset-code" title="Restore the starter code">{{ ui.icon("refresh", "h-3.5 w-3.5") }} Reset</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" class="btn-secondary btn-sm" id="run-code">{{ ui.icon("play", "h-3.5 w-3.5") }} Run samples</button>
+          <button type="button" class="btn-primary btn-sm" id="submit-code">{{ ui.icon("send", "h-3.5 w-3.5") }} Submit</button>
+        </div>
+      </div>
+      <div class="h-[22rem] sm:h-[26rem]" data-lenis-prevent>
+        <label for="editor" class="sr-only">Code editor</label>
+        <textarea id="editor" class="h-full w-full resize-none bg-ink-950 p-4 font-mono text-sm text-fg" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      </div>
+      <p class="border-t border-line px-4 py-2 text-2xs text-subtle">Read from standard input, print to standard output. <kbd class="rounded border border-line px-1">Ctrl</kbd> + <kbd class="rounded border border-line px-1">Enter</kbd> runs the samples. Drafts are saved in this browser.</p>
+    </div>
+
+    <div class="card" aria-live="polite">
+      <div class="flex items-center justify-between border-b border-line px-5 py-3">
+        <h2 class="text-sm font-semibold">Results</h2>
+        <span id="verdict"></span>
+      </div>
+      <div id="results" class="p-4">
+        <p class="py-6 text-center text-sm text-muted">Run your code to see the output for each sample test case.</p>
+      </div>
+    </div>
+    {% else %}
+    <div class="alert-warning">{{ ui.icon("alert", "mt-0.5 h-4 w-4") }}<span>Code execution is disabled on this server, so solutions cannot be run or submitted.</span></div>
+    {% endif %}
+  </section>
+</div>
+
+<script id="editor-config" type="application/json">{{ editor|tojson }}</script>
+{% endblock %}
+
+{% block vendor %}
+{% if languages %}
+<script src="{{ url_for('static', filename='vendor/codemirror.min.js') }}" defer></script>
+<script src="{{ url_for('static', filename='vendor/codemirror-python.min.js') }}" defer></script>
+<script src="{{ url_for('static', filename='vendor/codemirror-javascript.min.js') }}" defer></script>
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if languages %}<script type="module" src="{{ url_for('static', filename='js/pages/coding.js') }}"></script>{% endif %}{% endblock %}

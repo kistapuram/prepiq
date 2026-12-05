@@ -1,0 +1,151 @@
+{# Reusable UI components. Import with: {% import "components/macros.html" as ui %} #}
+
+{% set ICONS = {
+  "dashboard": '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+  "user": '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  "brain": '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M16 14v4M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01"/>',
+  "code": '<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>',
+  "file": '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/>',
+  "target": '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+  "mic": '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>',
+  "gauge": '<path d="m12 14 4-4M3.34 19a10 10 0 1 1 17.32 0"/>',
+  "sparkles": '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>',
+  "logout": '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  "menu": '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  "x": '<path d="M18 6 6 18M6 6l12 12"/>',
+  "check": '<path d="M20 6 9 17l-5-5"/>',
+  "arrow-right": '<path d="M5 12h14M12 5l7 7-7 7"/>',
+  "upload": '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
+  "download": '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+  "trash": '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+  "plus": '<path d="M5 12h14M12 5v14"/>',
+  "clock": '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  "search": '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  "chevron-right": '<path d="m9 18 6-6-6-6"/>',
+  "play": '<path d="M6 3l14 9-14 9V3z"/>',
+  "send": '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/>',
+  "edit": '<path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>',
+  "alert": '<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01"/>',
+  "info": '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+  "refresh": '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"/>',
+  "bolt": '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
+  "trend": '<path d="M22 7 13.5 15.5l-5-5L2 17M16 7h6v6"/>',
+  "award": '<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>',
+  "eye": '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  "layers": '<path d="m12 2 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 17l9 5 9-5"/>',
+  "briefcase": '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+  "users": '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  "volume": '<path d="M11 5 6 9H2v6h4l5 4V5ZM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
+  "edit-doc": '<path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>'
+} %}
+
+{% set KIND_ICONS = {"aptitude": "brain", "coding": "code", "resume": "file", "job_match": "target", "interview": "mic", "profile": "user"} %}
+
+{% macro icon(name, cls="h-4 w-4") -%}
+<svg class="{{ cls }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ ICONS.get(name, ICONS["info"])|safe }}</svg>
+{%- endmacro %}
+
+{% macro kind_icon(kind, cls="h-4 w-4") %}{{ icon(KIND_ICONS.get(kind, "bolt"), cls) }}{% endmacro %}
+
+{# Circular score meter. `value` is 0-100 or None (not assessed). #}
+{% macro ring(value, size=120, stroke=10, caption="", suffix="") %}
+{% set v = value if value is not none else 0 %}
+{% set r = (size - stroke) / 2 %}
+{% set c = 2 * 3.14159265 * r %}
+<div class="relative inline-flex shrink-0 items-center justify-center tone-{{ value|tone }}" style="width:{{ size }}px;height:{{ size }}px"
+     role="img" aria-label="{{ caption or 'Score' }}: {{ (v|round|int) if value is not none else 'not assessed' }}{{ ' out of 100' if value is not none }}">
+  <svg width="{{ size }}" height="{{ size }}" viewBox="0 0 {{ size }} {{ size }}" class="-rotate-90" aria-hidden="true">
+    <circle class="ring-track" cx="{{ size / 2 }}" cy="{{ size / 2 }}" r="{{ r }}" fill="none" stroke-width="{{ stroke }}"/>
+    <circle class="tone-stroke" cx="{{ size / 2 }}" cy="{{ size / 2 }}" r="{{ r }}" fill="none" stroke-width="{{ stroke }}" stroke-linecap="round"
+            stroke-dasharray="{{ c|round(2) }}" stroke-dashoffset="{{ (c * (1 - v / 100))|round(2) }}" data-ring="{{ v }}"/>
+  </svg>
+  <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+    {% if value is none %}
+      <span class="font-display font-bold text-subtle" style="font-size:{{ size * 0.24 }}px;line-height:1">&ndash;</span>
+    {% else %}
+      <span class="font-display font-extrabold tabular-nums text-fg" style="font-size:{{ size * 0.27 }}px;line-height:1"><span data-count="{{ v|round|int }}">{{ v|round|int }}</span>{{ suffix }}</span>
+    {% endif %}
+    {% if caption %}<span class="mt-1 text-2xs font-medium uppercase tracking-wider text-subtle">{{ caption }}</span>{% endif %}
+  </div>
+</div>
+{% endmacro %}
+
+{# Horizontal meter. #}
+{% macro meter(value, max=100, tone=None) %}
+{% set pct = (100 * value / max) if max else 0 %}
+<div class="meter tone-{{ tone or (pct|tone) }}" role="progressbar" aria-valuemin="0" aria-valuemax="{{ max }}" aria-valuenow="{{ value|round|int }}">
+  <span style="width:{{ pct|round(1) }}%" data-bar></span>
+</div>
+{% endmacro %}
+
+{% macro score_badge(score, suffix="") %}
+{% set t = score|tone %}
+<span class="badge{{ '-' ~ t if t != 'muted' else '' }} tabular-nums">{{ (score|round|int ~ suffix) if score is not none else 'n/a' }}</span>
+{% endmacro %}
+
+{% macro difficulty_badge(level) %}
+<span class="badge-{{ {'easy': 'success', 'medium': 'warning', 'hard': 'danger'}.get(level, 'brand') }} capitalize">{{ level }}</span>
+{% endmacro %}
+
+{% macro engine_badge(engine) %}
+<span class="badge" title="The engine that produced this result">{{ icon("sparkles", "h-3 w-3") }}{{ engine }}</span>
+{% endmacro %}
+
+{% macro page_header(title, subtitle="", crumbs=[]) %}
+<header class="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between" data-enter>
+  <div class="min-w-0">
+    {% if crumbs %}
+    <nav class="breadcrumbs mb-2" aria-label="Breadcrumb">
+      {% for label, href in crumbs %}
+        <a href="{{ href }}">{{ label }}</a>{{ icon("chevron-right", "h-3 w-3") }}
+      {% endfor %}
+      <span class="text-muted" aria-current="page">{{ title }}</span>
+    </nav>
+    {% endif %}
+    <h1 class="h-page">{{ title }}</h1>
+    {% if subtitle %}<p class="mt-1 max-w-2xl text-sm text-muted">{{ subtitle }}</p>{% endif %}
+  </div>
+  {% if caller %}<div class="flex shrink-0 flex-wrap items-center gap-2">{{ caller() }}</div>{% endif %}
+</header>
+{% endmacro %}
+
+{% macro empty(icon_name, title, text="") %}
+<div class="empty">
+  <div class="empty-icon">{{ icon(icon_name, "h-5 w-5") }}</div>
+  <h3 class="text-sm font-semibold text-fg">{{ title }}</h3>
+  {% if text %}<p class="mt-1 max-w-sm text-sm text-muted">{{ text }}</p>{% endif %}
+  {% if caller %}<div class="mt-5">{{ caller() }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{# Form field with label, inline error slot and optional hint. #}
+{% macro field(name, label, type="text", value="", error="", hint="", required=False, attrs="", placeholder="", autocomplete="", id="") %}
+{% set fid = id or ("f-" ~ name) %}
+<div class="field{{ ' has-error' if error }}">
+  <label class="label" for="{{ fid }}">{{ label }}{% if required %} <span class="text-danger" aria-hidden="true">*</span>{% endif %}</label>
+  <input class="input" id="{{ fid }}" name="{{ name }}" type="{{ type }}" value="{{ value if value is not none else '' }}"
+         {% if placeholder %}placeholder="{{ placeholder }}"{% endif %} {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}
+         {% if required %}required{% endif %} aria-describedby="{{ fid }}-error" {{ attrs|safe }}>
+  <p class="field-error" id="{{ fid }}-error" role="alert">{{ error }}</p>
+  {% if hint %}<p class="field-hint">{{ hint }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro delete_button(url, confirm, label="Delete", redirect="") %}
+<button type="button" class="btn-icon hover:!bg-danger/10 hover:!text-danger" aria-label="{{ label }}" title="{{ label }}"
+        data-delete-url="{{ url }}" data-confirm="{{ confirm }}" {% if redirect %}data-redirect="{{ redirect }}"{% endif %}>
+  {{ icon("trash") }}
+</button>
+{% endmacro %}
+
+{% macro pager(pagination, endpoint, args={}) %}
+{% if pagination.pages > 1 %}
+<nav class="pagination" aria-label="Pagination">
+  <span>Page {{ pagination.page }} of {{ pagination.pages }}</span>
+  <div class="flex gap-2">
+    {% if pagination.has_prev %}<a class="btn-secondary btn-sm" href="{{ url_for(endpoint, page=pagination.prev_num, **args) }}">Previous</a>{% endif %}
+    {% if pagination.has_next %}<a class="btn-secondary btn-sm" href="{{ url_for(endpoint, page=pagination.next_num, **args) }}">Next</a>{% endif %}
+  </div>
+</nav>
+{% endif %}
+{% endmacro %}

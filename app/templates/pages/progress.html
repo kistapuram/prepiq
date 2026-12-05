@@ -1,0 +1,100 @@
+{% extends "layouts/app.html" %}
+{% import "components/macros.html" as ui %}
+{% block title %}Progress{% endblock %}
+
+{% set HEAT = ["bg-white/[0.05]", "bg-brand-500/30", "bg-brand-500/50", "bg-brand-500/75", "bg-brand-400"] %}
+
+{% block content %}
+{{ ui.page_header("Progress", "XP, streaks and badges earned from the work you have actually done.") }}
+
+<section class="grid grid-cols-2 gap-4 lg:grid-cols-4" data-enter>
+  <div class="card card-pad">
+    <p class="eyebrow">Level</p>
+    <p class="mt-2 font-display text-3xl font-extrabold tabular-nums">{{ game.level }}</p>
+    <div class="mt-3">{{ ui.meter(game.level_xp, max=game.level_size, tone="brand") }}</div>
+    <p class="mt-1 text-xs text-subtle">{{ game.level_size - game.level_xp }} XP to level {{ game.level + 1 }}</p>
+  </div>
+  {% for label, value, note in [
+    ("Total XP", game.xp, "Tests, problems, interviews and more"),
+    ("Current streak", game.streak ~ " d", "Longest: " ~ game.longest_streak ~ " day(s)"),
+    ("Badges", game.earned ~ " / " ~ game.badges|length, game.active_days ~ " active day(s)"),
+  ] %}
+  <div class="card card-pad">
+    <p class="eyebrow">{{ label }}</p>
+    <p class="mt-2 font-display text-3xl font-extrabold tabular-nums">{{ value }}</p>
+    <p class="mt-1 text-xs text-subtle">{{ note }}</p>
+  </div>
+  {% endfor %}
+</section>
+
+<section class="card card-pad mt-5" aria-labelledby="heat-title" data-reveal>
+  <h2 id="heat-title" class="h-section">Activity, last {{ heatmap|length }} weeks</h2>
+  <div class="mt-4 flex gap-1 overflow-x-auto pb-2">
+    {% for week in heatmap %}
+    <div class="flex flex-col gap-1">
+      {% for day in week %}
+        {% if day %}<span class="h-3 w-3 rounded-sm {{ HEAT[day.level] }}" title="{{ day.date }}: {{ day.count }} activit{{ 'y' if day.count == 1 else 'ies' }}"></span>
+        {% else %}<span class="h-3 w-3"></span>{% endif %}
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  <p class="mt-2 flex items-center gap-1.5 text-xs text-subtle">Less {% for shade in HEAT %}<span class="h-3 w-3 rounded-sm {{ shade }}"></span>{% endfor %} More</p>
+</section>
+
+<section class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5" aria-label="Badges" data-reveal>
+  {% for badge in game.badges %}
+  <article class="card card-pad text-center {{ '' if badge.earned else 'opacity-50' }}">
+    <span class="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl {{ 'bg-brand-500 text-white shadow-glow' if badge.earned else 'bg-white/5 text-muted' }}">{{ ui.icon(badge.icon, "h-5 w-5") }}</span>
+    <h3 class="mt-3 text-sm font-semibold">{{ badge.name }}</h3>
+    <p class="mt-1 text-xs text-subtle">{{ badge.description }}</p>
+    <p class="mt-2 text-2xs font-semibold tabular-nums {{ 'text-success' if badge.earned else 'text-muted' }}">{{ "Earned" if badge.earned else badge.value ~ " / " ~ badge.target }}</p>
+  </article>
+  {% endfor %}
+</section>
+
+<div class="mt-5 grid gap-5 lg:grid-cols-2">
+  <section class="card card-pad" id="sharing" data-url="{{ url_for('progress.sharing') }}" aria-labelledby="share-title" data-reveal>
+    <h2 id="share-title" class="h-section">Share your work</h2>
+    <label class="mt-4 flex items-start gap-3 text-sm text-muted">
+      <input type="checkbox" class="checkbox mt-1" name="is_public" {{ 'checked' if settings.is_public }}>
+      <span><span class="font-semibold text-fg">Public profile</span><br>Anyone with the link can see your name, college, scores, skills, projects and badges. Your email is never shown.</span>
+    </label>
+    <div class="mt-3 flex gap-2" id="share-link" {{ 'hidden' if not settings.is_public }}>
+      <input class="input" readonly value="{{ share_url }}" aria-label="Public profile link">
+      <button type="button" class="btn-secondary" id="copy-link">Copy</button>
+      <a class="btn-secondary" href="{{ share_url }}" target="_blank" rel="noopener">Open</a>
+    </div>
+    {% if not settings.is_demo %}
+    <label class="mt-5 flex items-start gap-3 text-sm text-muted">
+      <input type="checkbox" class="checkbox mt-1" name="on_leaderboard" {{ 'checked' if settings.on_leaderboard }}>
+      <span><span class="font-semibold text-fg">Join the leaderboard</span><br>Shows your name, college, level and readiness score to other signed-in students.</span>
+    </label>
+    {% else %}
+    <p class="mt-5 text-xs text-subtle">Demo accounts are not listed on the leaderboard.</p>
+    {% endif %}
+  </section>
+
+  <section class="card card-pad" aria-labelledby="board-title" data-reveal>
+    <h2 id="board-title" class="h-section">Leaderboard</h2>
+    {% if leaders %}
+    <ol class="mt-4 space-y-1">
+      {% for row in leaders %}
+      <li class="flex items-center gap-3 rounded-lg px-3 py-2 {{ 'bg-brand-500/10' if row.id == nav_user.id }}">
+        <span class="w-6 font-display text-sm font-bold text-brand-300">{{ loop.index }}</span>
+        <span class="min-w-0 flex-1">
+          <span class="block truncate text-sm font-medium">{{ row.name }}</span>
+          <span class="block truncate text-xs text-subtle">{{ row.college or "College not set" }} &middot; Level {{ row.level }} &middot; {{ row.xp }} XP</span>
+        </span>
+        {{ ui.score_badge(row.readiness) }}
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <div class="mt-4">{{ ui.empty("award", "Nobody has joined yet", "Opt in to be the first on the board.") }}</div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/pages/progress.js') }}"></script>{% endblock %}

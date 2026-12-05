@@ -1,0 +1,78 @@
+{% extends "layouts/app.html" %}
+{% import "components/macros.html" as ui %}
+{% block title %}Applications{% endblock %}
+
+{% block content %}
+{% call ui.page_header("Application Tracker", "Every drive and job in one board. Drag a card, or use its menu, to move it.") %}
+  <button type="button" class="btn-primary" data-modal-open="#application-modal">{{ ui.icon("plus") }} Add application</button>
+{% endcall %}
+
+<section class="grid grid-cols-2 gap-4 lg:grid-cols-4" data-enter>
+  {% for label, value in stats %}
+  <div class="card card-pad"><p class="eyebrow">{{ label }}</p><p class="mt-2 font-display text-2xl font-extrabold tabular-nums">{{ value }}</p></div>
+  {% endfor %}
+</section>
+
+{% if not total %}
+<div class="mt-5">{{ ui.empty("briefcase", "No applications yet", "Add the first company you are targeting.") }}</div>
+{% endif %}
+
+<div class="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3" id="board" data-enter>
+  {% for key, label in stages.items() %}
+  <section class="panel p-3" data-stage="{{ key }}" aria-label="{{ label }}">
+    <header class="mb-3 flex items-center justify-between px-1">
+      <h2 class="text-sm font-semibold">{{ label }}</h2>
+      <span class="badge tabular-nums" data-count-badge>{{ columns[key]|length }}</span>
+    </header>
+    <ul class="min-h-[4rem] space-y-2" data-list>
+      {% for item in columns[key] %}
+      <li class="card cursor-grab p-3" draggable="true" data-row data-url="{{ url_for('tracker.move', application_id=item.id) }}">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="truncate text-sm font-semibold">{{ item.company }}</p>
+            <p class="truncate text-xs text-muted">{{ item.role }}</p>
+          </div>
+          {{ ui.delete_button(url_for('tracker.delete', application_id=item.id), "Remove " ~ item.company ~ " from your tracker?") }}
+        </div>
+        {% if item.deadline %}
+        {% set days = (item.deadline - today).days %}
+        <p class="mt-2"><span class="{{ 'badge-danger' if days < 0 else ('badge-warning' if days <= 3 else 'badge') }}">{{ ui.icon("clock", "h-3 w-3") }}{{ item.deadline.strftime("%d %b") }}{% if days >= 0 %} &middot; {{ days }} d left{% else %} &middot; passed{% endif %}</span></p>
+        {% endif %}
+        {% if item.notes %}<p class="mt-2 whitespace-pre-line break-words text-xs text-subtle">{{ item.notes }}</p>{% endif %}
+        <div class="mt-3 flex items-center gap-2">
+          <select class="select !py-1.5 !text-xs" aria-label="Stage for {{ item.company }}" data-stage-select>
+            {% for value, name in stages.items() %}<option value="{{ value }}" {{ 'selected' if value == key }}>{{ name }}</option>{% endfor %}
+          </select>
+          {% if item.link %}<a class="btn-secondary btn-sm" href="{{ item.link }}" target="_blank" rel="noopener">Open</a>{% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+</div>
+
+<div id="application-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="application-title">
+  <div class="modal" data-modal-panel data-lenis-prevent>
+    <h2 id="application-title" class="h-section">Add application</h2>
+    <form id="application-form" class="mt-4 space-y-3" data-url="{{ url_for('tracker.create') }}" data-validate data-ajax novalidate>
+      {{ ui.field("company", "Company", required=True, attrs='maxlength="100" autofocus') }}
+      {{ ui.field("role", "Role", required=True, attrs='maxlength="100"') }}
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div class="field"><label class="label" for="f-stage">Stage</label>
+          <select class="select" id="f-stage" name="stage">{% for value, name in stages.items() %}<option value="{{ value }}">{{ name }}</option>{% endfor %}</select>
+        </div>
+        {{ ui.field("deadline", "Deadline or next date", type="date") }}
+      </div>
+      {{ ui.field("link", "Link", type="url", attrs='maxlength="300"', placeholder="https://") }}
+      <div class="field"><label class="label" for="f-notes">Notes</label><textarea class="textarea" id="f-notes" name="notes" maxlength="600"></textarea><p class="field-error" role="alert"></p></div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" class="btn-secondary" data-modal-close>Cancel</button>
+        <button type="submit" class="btn-primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/pages/tracker.js') }}"></script>{% endblock %}

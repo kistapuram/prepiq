@@ -1,0 +1,79 @@
+{% extends "layouts/app.html" %}
+{% import "components/macros.html" as ui %}
+{% block title %}Mock Interview{% endblock %}
+
+{% set ROUND_ICONS = {"mixed": "layers", "hr": "user", "behavioral": "sparkles", "technical": "code"} %}
+
+{% block content %}
+{% call ui.page_header("AI Mock Interview", "Answer in writing and get scored on clarity, relevance and specificity, with tips to improve each answer.", crumbs=[("Dashboard", url_for("dashboard.index"))]) %}
+  {{ ui.engine_badge(ai_engine_label) }}
+{% endcall %}
+
+<section class="card card-pad" aria-labelledby="start-title" data-enter>
+  <h2 id="start-title" class="h-section">Start an interview</h2>
+  <p class="mt-1 text-sm text-muted">{{ question_count }} questions, no time limit. Aim for 60&ndash;150 words per answer.</p>
+  <form method="post" action="{{ url_for('interview.start') }}" class="mt-5" data-validate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <fieldset>
+      <legend class="label">Interview type</legend>
+      <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {% for key, (name, blurb) in categories.items() %}
+        <label class="option">
+          <input type="radio" name="category" value="{{ key }}" {{ "checked" if loop.first }} required>
+          <span class="option-body">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/5 text-brand-300">{{ ui.icon(ROUND_ICONS[key]) }}</span>
+            <span class="min-w-0">
+              <span class="block text-sm font-semibold">{{ name }}</span>
+              <span class="mt-0.5 block text-xs text-muted">{{ blurb }}</span>
+            </span>
+          </span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <div class="mt-5 flex flex-col gap-4 sm:flex-row sm:items-end">
+      <div class="flex-1">{{ ui.field("role", "Role you are interviewing for", value=nav_user.target_role, attrs='maxlength="80"', placeholder="e.g. Software Development Engineer", hint="Used to tailor the evaluation. Defaults to your target role.") }}</div>
+      <button type="submit" class="btn-primary btn-lg sm:mb-[1.625rem]">{{ ui.icon("mic", "h-4 w-4") }} Begin interview</button>
+    </div>
+  </form>
+</section>
+
+<section class="mt-8" aria-labelledby="history-title" data-reveal>
+  <h2 id="history-title" class="h-section mb-4">Your interviews</h2>
+  {% if sessions %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th scope="col">Type</th><th scope="col">Role</th><th scope="col">Score</th><th scope="col">Status</th><th scope="col">Started</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
+      </thead>
+      <tbody>
+        {% for s in sessions %}
+        <tr data-row>
+          <td class="font-medium">{{ categories[s.category][0] }}</td>
+          <td class="max-w-[12rem] truncate text-muted">{{ s.role or "–" }}</td>
+          <td>{% if s.status == "completed" %}{{ ui.score_badge(s.overall_score) }}{% else %}<span class="text-subtle">–</span>{% endif %}</td>
+          <td>
+            {% if s.status == "completed" %}<span class="badge-success">Completed</span>
+            {% else %}<span class="badge-warning">{{ s.answered_count }} / {{ s.answers|length }} answered</span>{% endif %}
+          </td>
+          <td class="text-muted">{{ s.created_at|time_ago }}</td>
+          <td>
+            <div class="flex items-center justify-end gap-1">
+              {% if s.status == "completed" %}
+              <a class="btn-ghost btn-sm" href="{{ url_for('interview.result', session_id=s.id) }}">Review</a>
+              {% else %}
+              <a class="btn-secondary btn-sm" href="{{ url_for('interview.session', session_id=s.id) }}">Continue</a>
+              {% endif %}
+              {{ ui.delete_button(url_for("interview.delete", session_id=s.id), "Delete this interview and its feedback? Your readiness score will be recalculated.") }}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {% call ui.empty("mic", "No interviews yet", "Start your first mock interview above. Feedback is saved so you can review it later.") %}{% endcall %}
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "layouts/app.html" %}
+{% import "components/macros.html" as ui %}
+{% block title %}Placement Officer{% endblock %}
+
+{% block content %}
+{% call ui.page_header("Placement Officer", "Cohort readiness, weakest areas and the students who need support.") %}
+  <a class="btn-secondary" href="{{ url_for('officer.export', branch=branch, demo='1' if include_demo else none) }}" data-no-transition download>{{ ui.icon("download") }} Export CSV</a>
+{% endcall %}
+
+<form method="get" class="mb-5 flex flex-wrap items-end gap-3" data-enter>
+  <div><label class="label" for="branch">Branch</label>
+    <select class="select min-w-[14rem]" id="branch" name="branch">
+      <option value="">All branches</option>
+      {% for b in branches %}<option value="{{ b }}" {{ 'selected' if b == branch }}>{{ b }}</option>{% endfor %}
+    </select>
+  </div>
+  <label class="flex items-center gap-2 pb-2.5 text-sm text-muted"><input type="checkbox" class="checkbox" name="demo" value="1" {{ 'checked' if include_demo }}> Include demo accounts</label>
+  <button type="submit" class="btn-primary">Apply</button>
+</form>
+
+<section class="grid grid-cols-2 gap-4 lg:grid-cols-4" data-enter>
+  {% for label, value in kpis %}
+  <div class="card card-pad"><p class="eyebrow">{{ label }}</p><p class="mt-2 font-display text-3xl font-extrabold tabular-nums">{{ value }}</p></div>
+  {% endfor %}
+</section>
+
+{% if students %}
+<div class="mt-5 grid gap-5 lg:grid-cols-2">
+  <section class="card card-pad" data-reveal>
+    <h2 class="h-section">Readiness distribution</h2>
+    <ul class="mt-4 space-y-3">
+      {% for label, count in bands %}
+      <li><div class="mb-1 flex justify-between text-xs"><span class="text-muted">{{ label }}</span><span class="font-semibold tabular-nums">{{ count }}</span></div>{{ ui.meter(count, max=band_max or 1, tone="brand") }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  <section class="card card-pad" data-reveal>
+    <h2 class="h-section">Module averages, weakest first</h2>
+    <ul class="mt-4 space-y-3">
+      {% for label, value in modules %}
+      <li><div class="mb-1 flex justify-between text-xs"><span class="text-muted">{{ label }}</span><span class="font-semibold tabular-nums">{{ value }}</span></div>{{ ui.meter(value) }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+
+<section class="card card-pad mt-5" data-reveal>
+  <h2 class="h-section mb-4">Students, lowest readiness first</h2>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Student</th><th>Branch</th><th>CGPA</th><th>Readiness</th><th>Biggest gap</th><th>Last active</th></tr></thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td><span class="block font-medium">{{ s.name }}</span><span class="block text-xs text-subtle">{{ s.email }}</span></td>
+          <td class="text-muted">{{ s.branch or "–" }}</td>
+          <td class="tabular-nums">{{ s.cgpa if s.cgpa is not none else "–" }}</td>
+          <td>{{ ui.score_badge(s.readiness) }}</td>
+          <td class="text-muted">{{ s.weakest or "–" }}</td>
+          <td class="text-muted">{{ s.last_active|time_ago if s.last_active else "Never" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+<div class="mt-5">{{ ui.empty("users", "No students to show", "Students appear here once they register. You can also include demo accounts.") }}</div>
+{% endif %}
+{% endblock %}

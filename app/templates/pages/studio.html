@@ -1,0 +1,80 @@
+{% extends "layouts/app.html" %}
+{% import "components/macros.html" as ui %}
+{% block title %}Career Studio{% endblock %}
+
+{% block content %}
+{% call ui.page_header("Career Studio", "Draft cover letters, sharpen resume bullets and plan your next weeks.") %}
+  {{ ui.engine_badge(ai_engine_label) }}
+{% endcall %}
+
+{% if selected %}
+<section class="card card-pad mb-5" aria-labelledby="result-title" data-enter>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="min-w-0"><p class="eyebrow">{{ kinds[selected.kind] }}</p><h2 id="result-title" class="h-section mt-1 truncate">{{ selected.title }}</h2></div>
+    <div class="flex items-center gap-2">
+      {{ ui.engine_badge(selected.engine) }}
+      <button type="button" class="btn-secondary btn-sm" id="copy-result">Copy</button>
+    </div>
+  </div>
+  <pre class="mt-4 whitespace-pre-wrap break-words rounded-xl border border-line bg-ink-900 p-4 font-sans text-sm leading-relaxed text-fg" id="result-text">{{ selected.content }}</pre>
+  <p class="mt-2 text-xs text-subtle">This is a draft. Check every fact and replace anything in [square brackets] before you use it.</p>
+</section>
+{% endif %}
+
+<div class="grid gap-5 lg:grid-cols-3 [&>*]:min-w-0">
+  <section class="card card-pad lg:col-span-2" data-tabs data-enter>
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab" role="tab" data-tab="tool-letter" aria-selected="true">Cover letter</button>
+      <button type="button" class="tab" role="tab" data-tab="tool-bullets" aria-selected="false" tabindex="-1">Bullet rewriter</button>
+      <button type="button" class="tab" role="tab" data-tab="tool-roadmap" aria-selected="false" tabindex="-1">Study roadmap</button>
+    </div>
+
+    <div id="tool-letter" role="tabpanel" class="mt-5">
+      <form class="space-y-3" data-studio data-url="{{ url_for('studio.generate', kind='cover_letter') }}" data-validate data-ajax novalidate>
+        <div class="grid gap-3 sm:grid-cols-2">
+          {{ ui.field("company", "Company", required=True, attrs='maxlength="80"') }}
+          {{ ui.field("role", "Role", required=True, value=nav_user.target_role, attrs='maxlength="80"') }}
+        </div>
+        <div class="field"><label class="label" for="jd">Job description</label><textarea class="textarea !min-h-[10rem]" id="jd" name="job_description" required minlength="40" maxlength="8000" data-lenis-prevent></textarea><p class="field-error" role="alert"></p></div>
+        <button type="submit" class="btn-primary">{{ ui.icon("sparkles") }} Draft cover letter</button>
+      </form>
+    </div>
+
+    <div id="tool-bullets" role="tabpanel" class="mt-5" hidden>
+      <form class="space-y-3" data-studio data-url="{{ url_for('studio.generate', kind='bullets') }}" data-validate data-ajax novalidate>
+        <div class="field"><label class="label" for="bullets">Resume bullets, one per line</label><textarea class="textarea !min-h-[10rem]" id="bullets" name="bullets" required minlength="10" maxlength="3000" placeholder="Responsible for the college website" data-lenis-prevent></textarea><p class="field-error" role="alert"></p></div>
+        <button type="submit" class="btn-primary">{{ ui.icon("sparkles") }} Rewrite bullets</button>
+      </form>
+    </div>
+
+    <div id="tool-roadmap" role="tabpanel" class="mt-5" hidden>
+      <form class="space-y-3" data-studio data-url="{{ url_for('studio.generate', kind='roadmap') }}" data-validate data-ajax novalidate>
+        <p class="text-sm text-muted">The plan is built from your current readiness gaps.</p>
+        <div class="field max-w-xs"><label class="label" for="weeks">Length</label><select class="select" id="weeks" name="weeks"><option value="2">2 weeks</option><option value="4" selected>4 weeks</option><option value="8">8 weeks</option></select><p class="field-error" role="alert"></p></div>
+        <button type="submit" class="btn-primary">{{ ui.icon("sparkles") }} Build roadmap</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="card card-pad" aria-labelledby="history-title" data-enter>
+    <h2 id="history-title" class="h-section">Saved drafts</h2>
+    {% if history %}
+    <ul class="mt-4 space-y-1">
+      {% for doc in history %}
+      <li class="flex items-center gap-2" data-row>
+        <a class="min-w-0 flex-1 rounded-lg px-2 py-2 hover:bg-white/[0.04] {{ 'bg-brand-500/10' if selected and selected.id == doc.id }}" href="{{ url_for('studio.index', id=doc.id) }}">
+          <span class="block truncate text-sm">{{ doc.title }}</span>
+          <span class="block text-xs text-subtle">{{ kinds[doc.kind] }} &middot; {{ doc.created_at|time_ago }}</span>
+        </a>
+        {{ ui.delete_button(url_for('studio.delete', document_id=doc.id), "Delete this draft?", redirect=url_for('studio.index') if selected and selected.id == doc.id else "") }}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="mt-4 text-sm text-muted">Your drafts will be listed here.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/pages/studio.js') }}"></script>{% endblock %}

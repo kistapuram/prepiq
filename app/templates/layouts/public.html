@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% import "components/macros.html" as ui %}
+
+{% block layout %}
+<header id="site-nav" class="fixed inset-x-0 top-0 z-50 transition-all duration-300 ease-spring" data-enter>
+  <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6" data-nav-inner>
+    <a href="{{ url_for('main.index') }}" class="flex items-center gap-2.5" aria-label="PrepIQ home">
+      <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-500 text-white shadow-glow">{{ ui.icon("gauge", "h-4 w-4") }}</span>
+      <span class="font-display text-lg font-extrabold tracking-tight">Prep<span class="text-brand-300">IQ</span></span>
+    </a>
+
+    {% block public_nav %}
+    <nav class="hidden items-center gap-8 md:flex" aria-label="Primary">
+      <a class="nav-link" href="{{ url_for('main.index') }}#features">Features</a>
+      <a class="nav-link" href="{{ url_for('main.index') }}#readiness">Readiness Engine</a>
+      <a class="nav-link" href="{{ url_for('main.index') }}#how">How it works</a>
+    </nav>
+    {% endblock %}
+
+    <div class="hidden items-center gap-2 md:flex">
+      <a class="btn-ghost" href="{{ url_for('auth.login') }}">Sign in</a>
+      <a class="btn-primary" href="{{ url_for('auth.register') }}" data-magnetic>Get started {{ ui.icon("arrow-right", "h-4 w-4 icon-shift") }}</a>
+    </div>
+
+    <button type="button" class="btn-icon md:hidden" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu" data-menu-toggle>
+      {{ ui.icon("menu", "h-5 w-5") }}
+    </button>
+  </div>
+
+  <div id="mobile-menu" class="hidden border-t border-line bg-ink-900/95 px-4 pb-6 pt-2 backdrop-blur-xl md:hidden">
+    <nav class="flex flex-col" aria-label="Mobile">
+      <a class="border-b border-line py-3.5 text-sm font-medium text-muted" href="{{ url_for('main.index') }}#features" data-menu-item>Features</a>
+      <a class="border-b border-line py-3.5 text-sm font-medium text-muted" href="{{ url_for('main.index') }}#readiness" data-menu-item>Readiness Engine</a>
+      <a class="border-b border-line py-3.5 text-sm font-medium text-muted" href="{{ url_for('main.index') }}#how" data-menu-item>How it works</a>
+      <div class="mt-5 grid grid-cols-2 gap-2" data-menu-item>
+        <a class="btn-secondary" href="{{ url_for('auth.login') }}">Sign in</a>
+        <a class="btn-primary" href="{{ url_for('auth.register') }}">Get started</a>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main id="main">{% block content %}{% endblock %}</main>
+
+{% block footer %}
+<footer class="border-t border-line">
+  <div class="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-8 text-xs text-subtle sm:flex-row sm:items-center sm:px-6">
+    <p><span class="font-semibold text-muted">PrepIQ</span> &middot; AI-powered placement preparation and readiness prediction.</p>
+    <p>Academic project &middot; Batch D7, CSE</p>
+  </div>
+</footer>
+{% endblock %}
+{% endblock %}
