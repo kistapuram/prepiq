@@ -1,5 +1,9 @@
 # PrepIQ
 
+**Live demo:** <https://prepiq-ayny.onrender.com>
+
+*Hosted on a free plan: the first visit after a quiet spell can take up to a minute.*
+
 An AI-powered, centralized platform for campus placement preparation. Students practise aptitude,
 coding and interviews, get their resume analysed and matched against job descriptions, and see
 everything consolidated into one Placement Readiness Score.

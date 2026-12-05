@@ -8,3 +8,4 @@ node_modules/
 venv/
 # College reports and review decks stay local (they can contain personal details)
 *.pdf
+.neon
