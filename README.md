@@ -1,5 +1,7 @@
 # PrepIQ
 
+[![live demo](https://img.shields.io/badge/live%20demo-online-2ea44f?style=flat-square)](https://prepiq-ayny.onrender.com) ![python](https://img.shields.io/badge/python-3.12-3776AB?style=flat-square&logo=python&logoColor=white) ![flask](https://img.shields.io/badge/flask-web%20app-000000?style=flat-square&logo=flask&logoColor=white) ![postgresql](https://img.shields.io/badge/postgresql-ready-4169E1?style=flat-square&logo=postgresql&logoColor=white) ![gemini](https://img.shields.io/badge/gemini-AI-4285F4?style=flat-square&logo=googlegemini&logoColor=white)
+
 **Live demo:** <https://prepiq-ayny.onrender.com>
 
 *Hosted on a free plan: the first visit after a quiet spell can take up to a minute.*
@@ -7,6 +9,17 @@
 An AI-powered, centralized platform for campus placement preparation. Students practise aptitude,
 coding and interviews, get their resume analysed and matched against job descriptions, and see
 everything consolidated into one Placement Readiness Score.
+
+## Screenshots
+
+<p align="center"><a href="https://prepiq-ayny.onrender.com"><img src="docs/screenshots/01-home.png" alt="PrepIQ landing page" width="880"></a></p>
+
+<table>
+<tr><td width="50%" valign="top"><a href="docs/screenshots/02-dashboard.png"><img src="docs/screenshots/02-dashboard.png" alt="Dashboard"></a><br><sub><b>Dashboard</b>. One readiness score, the factors behind it and the next best steps.</sub></td><td width="50%" valign="top"><a href="docs/screenshots/03-readiness.png"><img src="docs/screenshots/03-readiness.png" alt="Readiness score"></a><br><sub><b>Readiness score</b>. Every point is explained, with the score over time.</sub></td></tr>
+<tr><td width="50%" valign="top"><a href="docs/screenshots/05-resume.png"><img src="docs/screenshots/05-resume.png" alt="Resume analysis"></a><br><sub><b>Resume analysis</b>. Score, detected skills, strengths and specific fixes.</sub></td><td></td></tr>
+</table>
+
+<sub>Screenshots use the built-in demo account, which comes with sample data.</sub>
 
 ## Features
 
